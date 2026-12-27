@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Samarth Enterprises - Transport Management & Billing</title>
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Gemini AI Vision API used for fast 2-second invoice scanning -->
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; padding: 0 !important; margin: 0 !important; }
+      main { padding: 0 !important; }
+      .print-area { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 14px !important; box-shadow: none !important; border: 1.5px solid #000 !important; page-break-inside: avoid; }
+      @page { size: A4; margin: 6mm; }
+    }
+    .tab-btn.active { background-color: #f59e0b; color: #0f172a; font-weight: 700; }
+    .inv-table th, .inv-table td { border: 1px solid #334155; padding: 5px 7px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+  <!-- Smart Auto-Complete Datalists -->
+  <datalist id="dl-trucks"></datalist>
+  <datalist id="dl-parties"></datalist>
+  <datalist id="dl-owners"></datalist>
+  <datalist id="dl-drivers"></datalist>
+  <datalist id="dl-routes"></datalist>
+  <datalist id="dl-locations"></datalist>
+  <datalist id="dl-billto"></datalist>
+  <datalist id="dl-shipto"></datalist>
+  <datalist id="dl-consignee"></datalist>
+
+  <div class="flex flex-col md:flex-row min-h-screen">
+    <!-- Sidebar (Hidden in LR-Only Mode) -->
+    <aside id="appSidebar" class="no-print w-full md:w-64 bg-slate-900 text-white flex flex-col justify-between shrink-0">
+      <div>
+        <div class="p-5 border-b border-slate-700">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-amber-500 text-slate-900 flex items-center justify-center font-black text-lg">SE</div>
+            <div>
+              <h1 class="font-bold text-base leading-tight">Samarth Enterprises</h1>
+              <p class="text-xs text-slate-400">Transport &amp; Billing</p>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">Handewadi, Pune • Prop: Akash Garud</p>
+          <div id="syncBadge" class="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Connecting Cloud...
+          </div>
+        </div>
+        <nav class="p-3 space-y-1">
+          <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn active w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Dashboard (P&amp;L)</button>
+          <button onclick="switchTab('lr')" id="btn-lr" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">LR Entry &amp; Filter</button>
+          <button onclick="switchTab('bill')" id="btn-bill" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Company Bill / Receiving</button>
+          <button onclick="switchTab('bills')" id="btn-bills" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Pending Bills &amp; Payments</button>
+          <button onclick="switchTab('commission')" id="btn-commission" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Owner-Wise Commission</button>
+          <button onclick="switchTab('drivers')" id="btn-drivers" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Driver Salary &amp; Trip</button>
+          <button onclick="switchTab('diesel')" id="btn-diesel" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Diesel Expenses</button>
+          <button onclick="switchTab('maintenance')" id="btn-maintenance" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Truck Expenses</button>
+          <button onclick="switchTab('trucksummary')" id="btn-trucksummary" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Truck-Wise Summary</button>
+          <button onclick="switchTab('backup')" id="btn-backup" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Export &amp; Sync</button>
+        </nav>
+      </div>
+      <div class="p-4 border-t border-slate-700 text-xs text-slate-400 space-y-2">
+        <button onclick="copyLROnlyLink()" class="w-full py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg font-bold transition">Copy LR-Only Link</button>
+        <button onclick="window.print()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-medium transition">Print / Save PDF</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 md:p-6 overflow-x-hidden">
+      
+      <!-- LR-Only Mode Header (Shown ONLY when ?mode=lr) -->
+      <div id="lrOnlyHeader" class="hidden mb-4 bg-slate-900 text-white p-4 rounded-xl flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-900 flex items-center justify-center font-black">SE</div>
+          <div>
+            <h1 class="font-bold text-base">Samarth Enterprises</h1>
+            <p class="text-[11px] text-amber-400 font-semibold">LR Entry Form Only (Cloud Sync)</p>
+          </div>
+        </div>
+        <span id="lrOnlySyncStatus" class="text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Connecting...</span>
+      </div>
+
+      <!-- Dashboard -->
+      <section id="tab-dashboard" class="tab-content space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-bold text-slate-900">Profit &amp; Loss Dashboard</h2>
+          <span class="text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-semibold">Live Summary</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Total LR Freight Income</p>
+            <p id="stat-income" class="text-2xl font-bold text-emerald-600 mt-1">₹0</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Total Expenses (Diesel+Driver+Maint)</p>
+            <p id="stat-expense" class="text-2xl font-bold text-rose-600 mt-1">₹0</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Hired Truck Commission</p>
+            <p id="stat-commission" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Net Profit</p>
+            <p id="stat-profit" class="text-2xl font-bold text-slate-900 mt-1">₹0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <h3 class="font-bold text-slate-800 mb-3">Income vs Expenses</h3>
+            <canvas id="pnlChart" height="220"></canvas>
+          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <h3 class="font-bold text-slate-800 mb-3">Expense Breakdown</h3>
+            <canvas id="expChart" height="220"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- LR Entry & Deferred Billing -->
+      <section id="tab-lr" class="tab-content hidden space-y-6">
+        <h2 class="text-2xl font-bold text-slate-900">LR Entry &amp; Deferred Company Billing</h2>
+
+        <!-- NEW: Full Company Invoice Auto-Scan Banner -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-dashed border-amber-400 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">⚡ Gemini AI Fast Invoice Scan <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">2 Sec</span></h3>
+            <p class="text-xs text-slate-600 mt-0.5">Invoice cha photo kadha — <b>Date, Invoice No, Gadi No, Company, Address, From ani To</b> lagech automatic bharla jail!</p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <label for="fullInvoiceCam" class="cursor-pointer px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-sm transition">
+              📷 Scan Invoice (Camera)
+            </label>
+            <input type="file" id="fullInvoiceCam" accept="image/*" capture="environment" onchange="scanFullInvoice(event)" class="hidden">
+
+            <label for="fullInvoiceGallery" class="cursor-pointer px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-sm transition">
+              🖼️ Upload Photo
+            </label>
+            <input type="file" id="fullInvoiceGallery" accept="image/*" onchange="scanFullInvoice(event)" class="hidden">
+
+            <button type="button" onclick="setupGeminiKey()" class="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold rounded-lg text-xs inline-flex items-center gap-1 shadow-sm transition" title="Set Gemini API Key">
+              🔑 AI Key
+            </button>
+          </div>
+        </div>
+        <div id="fullOcrStatus" class="hidden text-xs font-semibold p-3 rounded-lg border"></div>
+        <div id="lrPhotoPreviewBox" class="hidden bg-white p-3 rounded-xl border border-amber-300 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <img id="lrPhotoThumb" src="" alt="Invoice Preview" class="w-14 h-14 object-cover rounded-lg border border-slate-200">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Invoice Photo Ready</p>
+              <p class="text-[11px] text-emerald-700 font-semibold">Ha photo LR sobat save hoil (compressed).</p>
+            </div>
+          </div>
+          <button type="button" onclick="clearLRPhoto()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold">Remove</button>
+        </div>
+        
+        <form id="lrForm" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div><label class="text-xs font-semibold">Date</label><input type="date" id="lrDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">LR Number</label><input type="text" id="lrNo" required placeholder="e.g. SE-101" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Vehicle / Truck No</label><input type="text" id="lrTruck" list="dl-trucks" required placeholder="MH12TV3606" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Party / Company</label><input type="text" id="lrParty" list="dl-parties" value="B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD" required placeholder="B G SHIRKE CONSTRUCTION" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">From (Origin)</label><input type="text" id="lrFrom" list="dl-routes" value="Mundhwa, Pune" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div>
+              <label class="text-xs font-semibold">To / Site Destination (Auto-fills Address)</label>
+              <input type="text" id="lrLocation" list="dl-locations" oninput="autoFillSiteAddress()" onchange="autoFillSiteAddress()" placeholder="Select or type site (e.g. SHIRDHON-1467)" class="w-full mt-1 p-2 border border-amber-400 bg-amber-50/40 rounded-lg text-sm font-medium">
+            </div>
+            <div><label class="text-xs font-semibold">Description of Goods</label><input type="text" id="lrGoods" value="FLY ASH BLOCK" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Invoice No.</label><input type="text" id="lrInvNo" placeholder="G2026-27/011772" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t">
+            <div><label class="text-xs font-semibold">Packages (for Receiving Copy)</label><input type="text" id="lrPackages" placeholder="e.g. 880" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div>
+              <label class="text-xs font-semibold">Bill To (Buyer Company &amp; Address)</label>
+              <textarea id="lrBillTo" rows="3" class="w-full mt-1 p-2 border rounded-lg text-xs">B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD
+72-76 INDUSTRIAL ESTATE MUNDHWA, PUNE - 411036</textarea>
+            </div>
+            <div>
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold">Consignee (Ship To Site &amp; Address)</label>
+                <label for="scanConsigneeCam" class="cursor-pointer inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-900 text-[11px] font-bold transition" title="Scan Address Only">
+                  📷 Scan
+                </label>
+                <input type="file" id="scanConsigneeCam" accept="image/*" capture="environment" onchange="scanAddressFromInvoice(event)" class="hidden">
+              </div>
+              <textarea id="lrConsignee" rows="3" placeholder="Site select kara kinva varil Full Invoice Scan / ithe 📷 Scan button wapra" class="w-full mt-1 p-2 border border-amber-300 rounded-lg text-xs"></textarea>
+              <p id="ocrStatus" class="hidden text-[10px] font-semibold mt-1 text-amber-700"></p>
+            </div>
+            <div><label class="text-xs font-semibold">Buyer GSTIN / UIN</label><input type="text" id="lrBuyerGst" value="27AAACB7293D1ZQ" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t">
+            <div><label class="text-xs font-semibold">Weight (MT)</label><input type="number" step="0.01" id="lrWeight" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Rate / MT or Fixed Freight (₹)</label><input type="number" step="0.01" id="lrRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Short Weight (₹)</label><input type="number" step="0.01" id="lrShort" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Total Freight (₹)</label><input type="number" step="0.01" id="lrTotal" readonly class="w-full mt-1 p-2 bg-emerald-50 border rounded-lg text-sm font-bold text-emerald-700"></div>
+          </div>
+          <p class="text-[11px] text-slate-500">Tip: Weight <b>0</b> thevla tar Rate box madhla amount direct <b>Fixed Freight</b> mhanun ghetla jail (e.g. 19000).</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t">
+            <div>
+              <label class="text-xs font-semibold">Truck Type</label>
+              <select id="lrType" onchange="toggleHired()" class="w-full mt-1 p-2 border rounded-lg text-sm">
+                <option value="own">Own Fleet Truck</option>
+                <option value="hired">Hired / Market Truck (Commission)</option>
+              </select>
+            </div>
+            <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Name</label><input type="text" id="lrOwnerName" list="dl-owners" placeholder="Owner Name" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="hired-field hidden"><label class="text-xs font-semibold">Owner Rate / MT or Fixed (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="hired-field hidden"><label class="text-xs font-semibold">Commission Earned (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border rounded-lg text-sm font-bold text-amber-700"></div>
+          </div>
+
+          <div id="driverBox" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t bg-slate-50 p-3 rounded-lg">
+            <div><label class="text-xs font-semibold">Driver Name</label><input type="text" id="lrDriver" list="dl-drivers" placeholder="Driver Name" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Trip Salary/Bhatta (₹)</label><input type="number" id="lrDrvSal" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Advance Taken (₹)</label><input type="number" id="lrDrvAdv" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Deduction (₹)</label><input type="number" id="lrDrvDed" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Driver Net Balance (₹)</label><input type="number" id="lrDrvNet" readonly class="w-full mt-1 p-2 bg-white border rounded-lg text-sm font-bold text-slate-900"></div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button type="submit" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-sm transition">+ Save LR Entry</button>
+            <span id="lrSavedMsg" class="hidden text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-lg">✓ LR Saved! Main app var sync zala ahe.</span>
+          </div>
+        </form>
+
+        <!-- Filter & LR Table (Hidden in LR-Only Mode) -->
+        <div id="lrAdminArea" class="space-y-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-end justify-between">
+            <div class="flex flex-wrap gap-3">
+              <div><label class="text-xs font-semibold">Filter Party</label><input type="text" id="fltParty" list="dl-parties" oninput="renderAll()" placeholder="All Parties" class="block mt-1 p-2 border rounded-lg text-xs"></div>
+              <div><label class="text-xs font-semibold">Filter Location</label><input type="text" id="fltLoc" list="dl-locations" oninput="renderAll()" placeholder="All Locations" class="block mt-1 p-2 border rounded-lg text-xs"></div>
+              <div>
+                <label class="text-xs font-semibold">Bill Status</label>
+                <select id="fltStatus" onchange="renderAll()" class="block mt-1 p-2 border rounded-lg text-xs">
+                  <option value="">All</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Billed">Billed</option>
+                  <option value="Paid">Paid</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="openBillGenerator()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs">Generate Company Bill (Selected LRs)</button>
+          </div>
+
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-900 text-white text-xs">
+                <tr><th class="p-3"><input type="checkbox" onclick="toggleAllLR(this)"></th><th class="p-3">Date</th><th class="p-3">LR No</th><th class="p-3">Vehicle No</th><th class="p-3">Party / Location</th><th class="p-3">Freight ₹</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
+              </thead>
+              <tbody id="lrTable" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Company Bill & Receiving Copy Generator -->
+      <section id="tab-bill" class="tab-content hidden space-y-4">
+        <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-end justify-between">
+          <div class="flex flex-wrap gap-3">
+            <div><label class="text-xs font-semibold">Invoice / Bill No.</label><input type="text" id="bNo" value="SE/179" oninput="renderBillPreview()" class="block mt-1 p-2 border rounded-lg text-xs"></div>
+            <div><label class="text-xs font-semibold">Bill Date</label><input type="date" id="bDate" oninput="renderBillPreview()" class="block mt-1 p-2 border rounded-lg text-xs"></div>
+            <div>
+              <label class="text-xs font-semibold">Document Format</label>
+              <select id="bCopyType" onchange="renderBillPreview()" class="block mt-1 p-2 border rounded-lg text-xs font-bold">
+                <option value="TAX_INVOICE">Tax Invoice (Exact SE-172 Format)</option>
+                <option value="RECEIVING_COPY">Bill Receiving Copy (Exact No. 168 Format)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold">GST Rate</label>
+              <select id="bGst" onchange="renderBillPreview()" class="block mt-1 p-2 border rounded-lg text-xs">
+                <option value="18">18% (CGST 9% + SGST 9%)</option>
+                <option value="0">0% (No GST)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="markSelectedBilled()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">Mark as Billed</button>
+            <button onclick="window.print()" class="px-4 py-2 bg-amber-500 text-slate-900 rounded-lg text-xs font-bold">Print / Save PDF (1 Page)</button>
+          </div>
+        </div>
+
+        <div id="billPreview" class="print-area bg-white p-6 rounded-xl shadow-sm border border-slate-400 max-w-4xl mx-auto text-[11px] leading-snug"></div>
+      </section>
+
+
+      <!-- Pending Bills & Payment Tracker -->
+      <section id="tab-bills" class="tab-content hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-bold text-slate-900">Company Bills &amp; Payment Tracker</h2>
+          <div class="flex gap-2">
+            <select id="fltBillStatus" onchange="renderAll()" class="p-2 border rounded-lg text-xs font-bold bg-white">
+              <option value="All">All Bills</option>
+              <option value="Billed" selected>Payment Pending (Billed)</option>
+              <option value="Paid">Paid Bills</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Total Billed Amount</p>
+            <p id="bill-stat-total" class="text-2xl font-bold text-slate-900 mt-1">₹0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-200 bg-amber-50/40">
+            <p class="text-xs font-semibold text-amber-700 uppercase">Payment Pending</p>
+            <p id="bill-stat-pending" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 bg-emerald-50/40">
+            <p class="text-xs font-semibold text-emerald-700 uppercase">Total Received (Paid)</p>
+            <p id="bill-stat-paid" class="text-2xl font-bold text-emerald-600 mt-1">₹0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900 text-white text-xs">
+              <tr>
+                <th class="p-3">Bill No / Date</th>
+                <th class="p-3">Company / Party</th>
+                <th class="p-3">LRs Included</th>
+                <th class="p-3 text-right">Bill Amount (₹)</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Payment Details</th>
+                <th class="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody id="billsTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Owner-Wise Commission Hisheb -->
+      <section id="tab-commission" class="tab-content hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-bold text-slate-900">Owner-Wise Hired Truck Commission Hisheb</h2>
+          <select id="fltOwnerStatus" onchange="renderAll()" class="p-2 border rounded-lg text-xs font-bold bg-white">
+            <option value="Pending" selected>Payment Pending</option>
+            <option value="Paid">Payment Paid</option>
+            <option value="All">All Trips</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-200 bg-amber-50/40">
+            <p class="text-xs font-semibold text-amber-700 uppercase">Pending Owner Payable</p>
+            <p id="own-stat-pending" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 bg-emerald-50/40">
+            <p class="text-xs font-semibold text-emerald-700 uppercase">Total Owner Paid</p>
+            <p id="own-stat-paid" class="text-2xl font-bold text-emerald-600 mt-1">₹0</p>
+          </div>
+        </div>
+
+        <div id="ownerCommContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- Driver Salary -->
+      <section id="tab-drivers" class="tab-content hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-bold text-slate-900">Driver Salary &amp; Trip Hisheb</h2>
+          <select id="fltDrvStatus" onchange="renderAll()" class="p-2 border rounded-lg text-xs font-bold bg-white">
+            <option value="Pending" selected>Salary Pending</option>
+            <option value="Paid">Salary Paid</option>
+            <option value="All">All Trips</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-200 bg-amber-50/40">
+            <p class="text-xs font-semibold text-amber-700 uppercase">Pending Driver Salary</p>
+            <p id="drv-stat-pending" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 bg-emerald-50/40">
+            <p class="text-xs font-semibold text-emerald-700 uppercase">Total Driver Salary Paid</p>
+            <p id="drv-stat-paid" class="text-2xl font-bold text-emerald-600 mt-1">₹0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900 text-white text-xs">
+              <tr>
+                <th class="p-3">Date</th>
+                <th class="p-3">LR No</th>
+                <th class="p-3">Truck</th>
+                <th class="p-3">Driver</th>
+                <th class="p-3">Salary ₹</th>
+                <th class="p-3">Advance ₹</th>
+                <th class="p-3">Deduction ₹</th>
+                <th class="p-3">Net Payable ₹</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody id="driverTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Diesel Expenses -->
+      <section id="tab-diesel" class="tab-content hidden space-y-6">
+        <h2 class="text-2xl font-bold text-slate-900">Diesel Expenses</h2>
+        <form id="dieselForm" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div><label class="text-xs font-semibold">Date</label><input type="date" id="dDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="dTruck" list="dl-trucks" required placeholder="MH12TV3606" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Litres</label><input type="number" step="0.01" id="dLitre" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Total Amount (₹)</label><input type="number" step="0.01" id="dAmt" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <button type="submit" class="py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-sm">+ Add Diesel</button>
+        </form>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900 text-white text-xs">
+              <tr><th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Litres</th><th class="p-3">Amount ₹</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody id="dieselTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Truck Maintenance -->
+      <section id="tab-maintenance" class="tab-content hidden space-y-6">
+        <h2 class="text-2xl font-bold text-slate-900">Truck Maintenance, Toll &amp; Other Expenses</h2>
+        <form id="maintForm" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div><label class="text-xs font-semibold">Date</label><input type="date" id="mDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="mTruck" list="dl-trucks" required placeholder="MH12TV3606" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Expense Type</label><input type="text" id="mDesc" required placeholder="Toll / Tyre / Repair" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Amount (₹)</label><input type="number" step="0.01" id="mAmt" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <button type="submit" class="py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-sm">+ Add Expense</button>
+        </form>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900 text-white text-xs">
+              <tr><th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Description</th><th class="p-3">Amount ₹</th><th class="p-3">Action</th></tr>
+            </thead>
+            <tbody id="maintTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Truck-Wise Summary -->
+      <section id="tab-trucksummary" class="tab-content hidden space-y-6">
+        <h2 class="text-2xl font-bold text-slate-900">Truck-Wise Income, Expense &amp; Remaining Balance</h2>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900 text-white text-xs">
+              <tr><th class="p-3">Truck No</th><th class="p-3">Total Freight ₹</th><th class="p-3">Diesel ₹</th><th class="p-3">Driver Salary ₹</th><th class="p-3">Maint. ₹</th><th class="p-3">Total Expense ₹</th><th class="p-3">Remaining Balance ₹</th></tr>
+            </thead>
+            <tbody id="truckSummaryTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Backup & Sync -->
+      <section id="tab-backup" class="tab-content hidden space-y-6">
+        <h2 class="text-2xl font-bold text-slate-900">Export, Cloud Sync &amp; Backup</h2>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <p class="text-sm text-slate-600">Tumcha sarva data <b>Firebase Cloud (samartha-transport-8a0d1)</b> ani browser madhe automatic save hoto.</p>
+          <div id="cloudStatusText" class="text-xs font-semibold text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
+            Status: Connecting to Firebase Firestore...
+          </div>
+          <div class="bg-amber-50/70 p-3 rounded-lg border border-amber-200 space-y-2">
+            <p class="text-xs font-bold text-slate-800">Google Gemini AI API Key (2-Second Fast Invoice Scan sathi):</p>
+            <div class="flex flex-wrap gap-2 items-center">
+              <input id="geminiKeyInput" type="password" placeholder="AIzaSy... (Paste your Gemini API Key here)" class="flex-1 min-w-[220px] p-2 bg-white border rounded-lg text-xs font-mono">
+              <button onclick="saveGeminiKeyFromSettings()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">Save Key</button>
+            </div>
+            <p class="text-[11px] text-slate-600">Free key milvanyasathi: <a href="https://aistudio.google.com/apikey" target="_blank" class="text-amber-700 underline font-semibold">aistudio.google.com/apikey</a> var jaun "Create API Key" click kara.</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+            <p class="text-xs font-bold text-slate-800">Staff sathi LR-Only Link (Dusra kontahi access nahi):</p>
+            <div class="flex flex-wrap gap-2 items-center">
+              <input id="lrLinkInput" readonly class="flex-1 min-w-[240px] p-2 bg-white border rounded-lg text-xs font-mono">
+              <button onclick="copyLROnlyLink()" class="px-4 py-2 bg-amber-500 text-slate-900 rounded-lg text-xs font-bold">Copy Link</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="exportCSV()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold">Export LR to Excel (CSV)</button>
+            <button onclick="downloadBackup()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold">Download Full Backup (.json)</button>
+            <label class="px-4 py-2 bg-amber-500 text-slate-900 rounded-lg text-sm font-semibold cursor-pointer">
+              Restore Backup (.json) <input type="file" accept=".json" onchange="restoreBackup(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Firebase & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB5srWp8ORmDvOno3NLpvLTIvpkSnTHYvk",
+      authDomain: "samartha-transport-8a0d1.firebaseapp.com",
+      projectId: "samartha-transport-8a0d1",
+      storageBucket: "samartha-transport-8a0d1.firebasestorage.app",
+      messagingSenderId: "1049958954934",
+      appId: "1:1049958954934:web:b3eb462db1fe1f5c02f317",
+      measurementId: "G-NM5R8H0EFB"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const firestore = getFirestore(app);
+    const docRef = doc(firestore, "samartha_data", "main_db");
+
+    window.db = JSON.parse(localStorage.getItem('samartha_db') || '{"lrs":[],"diesel":[],"maint":[],"bills":[]}');
+    if (!window.db.bills) window.db.bills = [];
+    let isRemoteUpdate = false;
+
+    function setSyncStatus(connected, msg) {
+      const badge = document.getElementById('syncBadge');
+      const statusText = document.getElementById('cloudStatusText');
+      const lrBadge = document.getElementById('lrOnlySyncStatus');
+      if (connected) {
+        if (badge) {
+          badge.className = "mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Cloud Connected';
+        }
+        if (lrBadge) {
+          lrBadge.className = "text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
+          lrBadge.innerText = "● Connected";
+        }
+        if (statusText) {
+          statusText.className = "text-xs font-semibold text-emerald-800 bg-emerald-50 p-3 rounded-lg border border-emerald-200";
+          statusText.innerText = "Status: Connected to Firebase Cloud! " + (msg || "Sarva entries automatic sync hot ahet.");
+        }
+      } else {
+        if (badge) {
+          badge.className = "mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold";
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Offline Mode';
+        }
+        if (lrBadge) {
+          lrBadge.className = "text-[11px] px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-semibold";
+          lrBadge.innerText = "● Offline";
+        }
+        if (statusText) {
+          statusText.className = "text-xs font-semibold text-rose-800 bg-rose-50 p-3 rounded-lg border border-rose-200";
+          statusText.innerText = "Status: " + msg;
+        }
+      }
+    }
+
+    onSnapshot(docRef, (snap) => {
+      if (snap.exists()) {
+        isRemoteUpdate = true;
+        window.db = snap.data();
+        if (!window.db.bills) window.db.bills = [];
+        localStorage.setItem('samartha_db', JSON.stringify(window.db));
+        window.renderAll();
+        isRemoteUpdate = false;
+        setSyncStatus(true, "Data live synced from Firebase.");
+      } else {
+        setSyncStatus(true, "Ready! Pahili entry save kara.");
+      }
+    }, (err) => {
+      console.error("Firestore error:", err);
+      setSyncStatus(false, "Local save chalu ahe. Cloud sync sathi Firestore Test Mode check kara.");
+    });
+
+    window.saveToCloud = async function() {
+      localStorage.setItem('samartha_db', JSON.stringify(window.db));
+      window.renderAll();
+      if (!isRemoteUpdate) {
+        try {
+          await setDoc(docRef, window.db);
+          setSyncStatus(true, "Saved to Cloud at " + new Date().toLocaleTimeString());
+        } catch (err) {
+          setSyncStatus(false, "Local save zala (Offline).");
+        }
+      }
+    };
+  </script>
+
+  <script>
+    const DEFAULT_BILL_TO = "B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD\n72-76 INDUSTRIAL ESTATE MUNDHWA, PUNE - 411036";
+    const DEFAULT_BUYER_GST = "27AAACB7293D1ZQ";
+
+    const PRESET_ORIGINS = ["Mundhwa, Pune", "MUNDHWA"];
+
+    const BG_SHIRKE_SITES = {
+      "PCMC CENTRAL FIREFIGHTING - PIMPARI-1493": {
+        consignee: "B. G. SHIRKE CONST. TECH. PVT. LTD. - 1493\nPCMC City Survey 6017/1,2,3 6020/4 Mumbai Pune Highway Pimpari Pune - 411018",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "KANNAMWAR VIKROLI-1180": {
+        consignee: "B.G. SHIRKE CONST. TECH PVT LTD 1180\nMhada - Kannamwar Nagar 1180, New Vikroli, Mumbai",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "NAWADE-1449": {
+        consignee: "B G SHIRKE CONST.TECH.PVT.LTD-1449\n1449 CIDCO PMAY PROJECT, PLOT NO.B02, SEC-40, NAVWADE NAVI MUMBAI-410208",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "CPWD WADALA-1447": {
+        consignee: "B.G. SHIRKE.CONST.TECH.PVT.LTD-1447\nCPWD PROJECT AT WADALA (1447), THE DAYA SHANKAR MEMORIAL CHOWK, SULEMAN PLOT, ANIK WADALA ROAD, EASTERN FREEWAY T JUCTION, WADALA-EAST, MUMBAI-400037",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "SHIRDHON-1501": {
+        consignee: "B.G. SHIRKE CONST. TECH. PVT. LTD. - 1501\nSURVEY NO. 86, 95 & 133 AT SHIRDHON, TAL-KALYAN, DIS-THANE - 421204",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "SHIRDHON-1467": {
+        consignee: "BG SHIRKE CONST. TECH. PVT. LTD. - 1467\nSURVEY NO. 86, 95 & 133 AT SHIRDHON, TAL-KALYAN, DIS-THANE - 421204",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "MHADA KHADB GOTHEGHAR-1499": {
+        consignee: "BG SHIRKE CONST. TECH. PVT. LTD. - 1499\n1499 MHADA - KHADB GOTHEGHAR S NO-157/1 PH-II-421601",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "MHADA PAHADI GOREGAON-1473": {
+        consignee: "B.G. SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD 1473\nMHADA- PAHADI GOREGOAN POJECT NEW MUMBAI 400063",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "MHADA SION-1446": {
+        consignee: "B.G. SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD 1446\nMHADA-SION PH-V|| MIG S-20 STORY MUMBAI -400022",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "KISAN NAGAR-1453": {
+        consignee: "B.G. SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD 1453\nPLOT NO -F-186 BMC COLONY KISAN NAGAR THANE -400604",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "BHANDARLI-1498": {
+        consignee: "B.G. SHIRKE CONST. TECH. PVT. LTD. - 1498\nBHANDARLI",
+        gst: "27AAACB7293D1ZQ"
+      },
+      "KHONI": {
+        consignee: "B.G. SHIRKE CONST. TECH. PVT. LTD.\nKHONI, TAL-KALYAN, DIS-THANE",
+        gst: "27AAACB7293D1ZQ"
+      }
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isLROnlyMode = urlParams.get('mode') === 'lr';
+
+    let pnlChart, expChart;
+    let selectedLRIds = [];
+    let currentLRPhoto = '';
+
+    function compressImageToDataURL(file, maxWidth = 900, quality = 0.65) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve('');
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setLRPhoto(dataUrl) {
+      currentLRPhoto = dataUrl || '';
+      const box = document.getElementById('lrPhotoPreviewBox');
+      const thumb = document.getElementById('lrPhotoThumb');
+      if (currentLRPhoto) {
+        thumb.src = currentLRPhoto;
+        box.classList.remove('hidden');
+      } else {
+        thumb.src = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    function clearLRPhoto() {
+      setLRPhoto('');
+    }
+
+    function viewLRPhoto(id) {
+      const lr = (window.db.lrs || []).find(x => x.id === id);
+      if (!lr || !lr.invoicePhoto) return;
+      document.getElementById('photoModalTitle').innerText = `Invoice Photo — LR ${lr.no} (${lr.invNo || lr.truck})`;
+      document.getElementById('photoModalImg').src = lr.invoicePhoto;
+      const dl = document.getElementById('photoModalDownload');
+      dl.href = lr.invoicePhoto;
+      dl.download = `Invoice_LR_${(lr.no || 'photo').replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`;
+      document.getElementById('photoModal').classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photoModal').classList.add('hidden');
+    }
+
+    // Helper: Parse Indian date formats (DD/MM/YYYY, DD-MM-YYYY, DD-MMM-YY) to YYYY-MM-DD
+    function parseDateToISO(raw) {
+      const m1 = raw.match(/\b(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})\b/);
+      if (m1) {
+        const dd = m1[1].padStart(2, '0');
+        const mm = m1[2].padStart(2, '0');
+        return `${m1[3]}-${mm}-${dd}`;
+      }
+      const m2 = raw.match(/\b(\d{1,2})[\/\-\s]([A-Za-z]{3})[\/\-\s](\d{2,4})\b/);
+      if (m2) {
+        const months = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
+        const mm = months[m2[2].toLowerCase()];
+        if (mm) {
+          const dd = m2[1].padStart(2, '0');
+          const yyyy = m2[3].length === 2 ? '20' + m2[3] : m2[3];
+          return `${yyyy}-${mm}-${dd}`;
+        }
+      }
+      return '';
+    }
+
+    // Gemini API Key helpers (default key added as requested; can be changed anytime via AI Key button)
+    const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6JOooLWRymmUSNMo_pLK6aqFivGHJQ3GCHQ9Xu5ik0Wwg";
+    function getGeminiKey() {
+      return (localStorage.getItem('samartha_gemini_key') || DEFAULT_GEMINI_KEY).trim();
+    }
+
+    function setupGeminiKey() {
+      const current = getGeminiKey();
+      const key = prompt(
+        "Google Gemini AI API Key taka (2-second fast invoice scan sathi):\n\nFree key: https://aistudio.google.com/apikey",
+        current
+      );
+      if (key === null) return;
+      const clean = key.trim();
+      if (clean) {
+        localStorage.setItem('samartha_gemini_key', clean);
+        const inp = document.getElementById('geminiKeyInput');
+        if (inp) inp.value = clean;
+        alert("✓ Gemini AI Key save zali! Aata tumhi 2 secondat invoice scan karu shakta.");
+      } else {
+        localStorage.removeItem('samartha_gemini_key');
+        alert("Gemini AI Key kadhun takli.");
+      }
+    }
+
+    function saveGeminiKeyFromSettings() {
+      const inp = document.getElementById('geminiKeyInput');
+      if (!inp) return;
+      const clean = inp.value.trim();
+      if (!clean) {
+        localStorage.removeItem('samartha_gemini_key');
+        alert("Gemini AI Key cleared.");
+        return;
+      }
+      localStorage.setItem('samartha_gemini_key', clean);
+      alert("✓ Gemini AI Key saved!");
+    }
+
+    async function callGeminiInvoiceOCR(dataUrl, mode = 'full') {
+      const apiKey = getGeminiKey();
+      if (!apiKey) {
+        throw new Error('NO_KEY');
+      }
+      const base64Data = dataUrl.split(',')[1];
+      const promptText = mode === 'consignee'
+        ? `Extract ONLY the Consignee / Ship To name and full address, and the Buyer GSTIN from this Indian transport/tax invoice image. Return ONLY valid JSON with keys: consignee, gstin. Use empty string if not found.`
+        : `Extract invoice details from this Indian commercial/tax invoice image for a transport LR entry.
+Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
+{
+  "date": "YYYY-MM-DD",
+  "invoiceNo": "",
+  "vehicleNo": "uppercase without spaces e.g. MH12TV3606",
+  "party": "buyer/bill-to company name",
+  "billTo": "buyer/bill-to company name and full address",
+  "from": "Dispatch From / Seller / Loading city or plant address (e.g. Mundhwa, Pune or Khoni)",
+  "location": "Delivery destination / Site name / Ship-To site code & city (e.g. SHIRDHON-1467, WADALA-1447, KANNAMWAR VIKROLI-1180, NAWADE-1449)",
+  "consignee": "Full Ship-To / Consignee name and complete site address",
+  "buyerGst": "buyer GSTIN (ignore 27BUIPG8722J1ZB if present)",
+  "goods": "description of goods e.g. FLY ASH BLOCK",
+  "packages": "total packages/quantity number if clearly visible",
+  "weight": "total net/gross weight in MT (metric tons) as a number only, e.g. 25.4 or 0 if not found"
+}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: promptText },
+              { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            response_mime_type: 'application/json',
+            temperature: 0
+          }
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `API Error ${res.status}`);
+      }
+
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      return JSON.parse(rawText.replace(/```json|```/g, '').trim());
+    }
+
+    // Fast Gemini AI Full Company Invoice Auto-Scan (~2 seconds)
+    async function scanFullInvoice(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('fullOcrStatus');
+      statusEl.classList.remove('hidden');
+
+      // Compress image immediately (fast upload + saves photo with LR)
+      const dataUrl = await compressImageToDataURL(file, 1024, 0.72);
+      setLRPhoto(dataUrl);
+
+      if (!getGeminiKey()) {
+        statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-amber-50 border-amber-300 text-amber-800";
+        statusEl.innerHTML = '✓ Photo attach zala! Fast 2-sec AI scan sathi varil <b>🔑 AI Key</b> button dabun tumchi free Gemini API key taka.';
+        event.target.value = '';
+        return;
+      }
+
+      statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-amber-50 border-amber-300 text-amber-800";
+      statusEl.innerText = "⚡ Gemini AI ne invoice scan hot ahe (~2 sec)...";
+
+      try {
+        const data = await callGeminiInvoiceOCR(dataUrl, 'full');
+        const filledFields = [];
+
+        if (data.date && /^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
+          document.getElementById('lrDate').value = data.date;
+          filledFields.push('Date');
+        }
+        if (data.invoiceNo) {
+          document.getElementById('lrInvNo').value = String(data.invoiceNo).trim();
+          filledFields.push('Invoice No');
+        }
+        if (data.vehicleNo) {
+          document.getElementById('lrTruck').value = String(data.vehicleNo).toUpperCase().replace(/[^A-Z0-9]/g, '');
+          filledFields.push('Gadi No');
+        }
+        if (data.buyerGst && data.buyerGst !== '27BUIPG8722J1ZB') {
+          document.getElementById('lrBuyerGst').value = String(data.buyerGst).toUpperCase().trim();
+          filledFields.push('GSTIN');
+        }
+        if (data.goods) {
+          document.getElementById('lrGoods').value = String(data.goods).trim();
+          filledFields.push('Goods');
+        }
+        if (data.packages) {
+          document.getElementById('lrPackages').value = String(data.packages).trim();
+          filledFields.push('Packages');
+        }
+        if (data.weight !== undefined && data.weight !== null && String(data.weight).trim() !== '') {
+          const wVal = parseFloat(String(data.weight).replace(/[^0-9.]/g, ''));
+          if (!isNaN(wVal) && wVal > 0) {
+            document.getElementById('lrWeight').value = wVal;
+            calcLR();
+            filledFields.push('Weight (MT)');
+          }
+        }
+        if (data.from && String(data.from).trim()) {
+          document.getElementById('lrFrom').value = String(data.from).trim();
+          filledFields.push('From');
+        } else if (/SHIRKE/i.test(`${data.party || ''} ${data.billTo || ''}`)) {
+          document.getElementById('lrFrom').value = "Mundhwa, Pune";
+          filledFields.push('From');
+        }
+
+        // Match known BG Shirke site if possible
+        const searchBlob = `${data.location || ''} ${data.consignee || ''}`.toUpperCase();
+        let matchedSiteKey = null;
+        if (/PIMPARI|FIREFIGHTING|1493/.test(searchBlob)) matchedSiteKey = "PCMC CENTRAL FIREFIGHTING - PIMPARI-1493";
+        else if (/VIKROLI|KANNAMWAR|1180/.test(searchBlob)) matchedSiteKey = "KANNAMWAR VIKROLI-1180";
+        else if (/NAWADE|NAVWADE|1449/.test(searchBlob)) matchedSiteKey = "NAWADE-1449";
+        else if (/WADALA|1447/.test(searchBlob)) matchedSiteKey = "CPWD WADALA-1447";
+        else if (/1501/.test(searchBlob)) matchedSiteKey = "SHIRDHON-1501";
+        else if (/SHIRDHON|1467/.test(searchBlob)) matchedSiteKey = "SHIRDHON-1467";
+        else if (/GOTHEGHAR|KHADB|1499/.test(searchBlob)) matchedSiteKey = "MHADA KHADB GOTHEGHAR-1499";
+        else if (/GOREGAON|GOREGOAN|PAHAD|1473/.test(searchBlob)) matchedSiteKey = "MHADA PAHADI GOREGAON-1473";
+        else if (/SION|1446/.test(searchBlob)) matchedSiteKey = "MHADA SION-1446";
+        else if (/KISAN\s*NAGAR|1453/.test(searchBlob)) matchedSiteKey = "KISAN NAGAR-1453";
+        else if (/BHANDARLI|1498/.test(searchBlob)) matchedSiteKey = "BHANDARLI-1498";
+        else if (/KHONI/.test(searchBlob)) matchedSiteKey = "KHONI";
+
+        if (matchedSiteKey) {
+          document.getElementById('lrLocation').value = matchedSiteKey;
+          document.getElementById('lrConsignee').value = BG_SHIRKE_SITES[matchedSiteKey].consignee;
+          filledFields.push('To & Site Address');
+        } else {
+          const fallbackLoc = String(data.location || '').trim() || (data.consignee ? String(data.consignee).split(/[,\n]/)[0].trim() : '');
+          if (fallbackLoc) {
+            document.getElementById('lrLocation').value = fallbackLoc;
+            filledFields.push('To');
+          }
+          if (data.consignee) {
+            document.getElementById('lrConsignee').value = String(data.consignee).trim();
+            filledFields.push('Consignee Address');
+          }
+        }
+
+        if (/SHIRKE/i.test(`${data.party || ''} ${data.billTo || ''}`)) {
+          document.getElementById('lrParty').value = "B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD";
+          document.getElementById('lrBillTo').value = DEFAULT_BILL_TO;
+          filledFields.push('Company & Bill To');
+        } else {
+          if (data.party) {
+            document.getElementById('lrParty').value = String(data.party).trim();
+            filledFields.push('Company');
+          }
+          if (data.billTo) {
+            document.getElementById('lrBillTo').value = String(data.billTo).trim();
+            filledFields.push('Bill To');
+          }
+        }
+
+        if (filledFields.length > 0) {
+          statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-800";
+          statusEl.innerText = `✓ Gemini AI Auto-filled: ${filledFields.join(', ')}! Ekda check karun "Save LR Entry" dabava.`;
+        } else {
+          statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-amber-50 border-amber-300 text-amber-800";
+          statusEl.innerText = "Photo clear nahi ala. Krupaya ujedat ani saral photo kadha.";
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-rose-50 border-rose-300 text-rose-700";
+        statusEl.innerText = err.message === 'NO_KEY'
+          ? "🔑 Gemini AI Key set nahiye. Varil 'AI Key' button var click karun key taka."
+          : `Scan fail zala: ${err.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    // Fast Gemini AI Consignee-only Camera Scanner
+    async function scanAddressFromInvoice(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('ocrStatus');
+      const consigneeEl = document.getElementById('lrConsignee');
+      const gstEl = document.getElementById('lrBuyerGst');
+
+      statusEl.classList.remove('hidden');
+      const dataUrl = await compressImageToDataURL(file, 1024, 0.72);
+      setLRPhoto(dataUrl);
+
+      if (!getGeminiKey()) {
+        statusEl.className = "text-[10px] font-semibold mt-1 text-amber-700";
+        statusEl.innerText = "🔑 Varil 'AI Key' button dabun Gemini key taka.";
+        event.target.value = '';
+        return;
+      }
+
+      statusEl.className = "text-[10px] font-semibold mt-1 text-amber-700";
+      statusEl.innerText = "⚡ Gemini AI scan hot ahe...";
+
+      try {
+        const data = await callGeminiInvoiceOCR(dataUrl, 'consignee');
+        if (data.consignee) consigneeEl.value = String(data.consignee).trim();
+        if (data.gstin && gstEl && data.gstin !== '27BUIPG8722J1ZB') gstEl.value = String(data.gstin).toUpperCase().trim();
+        statusEl.className = "text-[10px] font-semibold mt-1 text-emerald-700";
+        statusEl.innerText = "✓ Address capture zala!";
+      } catch (err) {
+        console.error(err);
+        statusEl.className = "text-[10px] font-semibold mt-1 text-rose-600";
+        statusEl.innerText = `Scan fail zala: ${err.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function autoFillSiteAddress() {
+      const val = (document.getElementById('lrLocation').value || '').trim().toUpperCase();
+      const matchKey = Object.keys(BG_SHIRKE_SITES).find(k => k.toUpperCase() === val);
+      if (matchKey) {
+        document.getElementById('lrConsignee').value = BG_SHIRKE_SITES[matchKey].consignee;
+        document.getElementById('lrBuyerGst').value = BG_SHIRKE_SITES[matchKey].gst;
+        if (!document.getElementById('lrBillTo').value.trim()) {
+          document.getElementById('lrBillTo').value = DEFAULT_BILL_TO;
+        }
+      }
+    }
+
+    function getLROnlyUrl() {
+      const base = window.location.origin + window.location.pathname;
+      return base + '?mode=lr';
+    }
+
+    function copyLROnlyLink() {
+      const link = getLROnlyUrl();
+      navigator.clipboard.writeText(link).then(() => {
+        alert('LR-Only Link copied!\n' + link);
+      }).catch(() => {
+        prompt('Copy this LR-Only Link:', link);
+      });
+    }
+
+    function applyLROnlyMode() {
+      const lrInput = document.getElementById('lrLinkInput');
+      if (lrInput) lrInput.value = getLROnlyUrl();
+      const gkInput = document.getElementById('geminiKeyInput');
+      if (gkInput) gkInput.value = getGeminiKey();
+
+      if (isLROnlyMode) {
+        document.getElementById('appSidebar').classList.add('hidden');
+        document.getElementById('lrOnlyHeader').classList.remove('hidden');
+        document.getElementById('lrAdminArea').classList.add('hidden');
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('tab-lr').classList.remove('hidden');
+        document.querySelector('#tab-lr h2').classList.add('hidden');
+      }
+    }
+
+    function saveDB() {
+      if (window.saveToCloud) window.saveToCloud();
+      else { localStorage.setItem('samartha_db', JSON.stringify(window.db)); renderAll(); }
+    }
+
+    function switchTab(id) {
+      if (isLROnlyMode) return;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.remove('hidden');
+      document.getElementById('btn-' + id).classList.add('active');
+      if (id === 'bill') renderBillPreview();
+      else renderAll();
+    }
+
+    function toggleHired() {
+      const isHired = document.getElementById('lrType').value === 'hired';
+      document.querySelectorAll('.hired-field').forEach(el => el.classList.toggle('hidden', !isHired));
+      document.getElementById('driverBox').classList.toggle('hidden', isHired);
+      calcLR();
+    }
+
+    function calcLR() {
+      const w = parseFloat(document.getElementById('lrWeight').value) || 0;
+      const r = parseFloat(document.getElementById('lrRate').value) || 0;
+      const s = parseFloat(document.getElementById('lrShort').value) || 0;
+      const base = w > 0 ? (w * r) : r;
+      document.getElementById('lrTotal').value = Math.max(0, base - s).toFixed(2);
+
+      const or = parseFloat(document.getElementById('lrOwnerRate').value) || 0;
+      const ownerBase = w > 0 ? (w * or) : or;
+      document.getElementById('lrComm').value = Math.max(0, base - ownerBase).toFixed(2);
+
+      const sal = parseFloat(document.getElementById('lrDrvSal').value) || 0;
+      const adv = parseFloat(document.getElementById('lrDrvAdv').value) || 0;
+      const ded = parseFloat(document.getElementById('lrDrvDed').value) || 0;
+      document.getElementById('lrDrvNet').value = (sal - adv - ded).toFixed(2);
+    }
+
+    function numberToWordsINR(num) {
+      num = Math.round(num);
+      if (num === 0) return 'Zero';
+      const a = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+      const b = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+      const convert = (n) => {
+        if (n < 20) return a[n];
+        if (n < 100) return b[Math.floor(n/10)] + (n%10 ? ' ' + a[n%10] : '');
+        if (n < 1000) return a[Math.floor(n/100)] + ' Hundred' + (n%100 ? ' ' + convert(n%100) : '');
+        if (n < 100000) return convert(Math.floor(n/1000)) + ' Thousand' + (n%1000 ? ' ' + convert(n%1000) : '');
+        if (n < 10000000) return convert(Math.floor(n/100000)) + ' Lakh' + (n%100000 ? ' ' + convert(n%100000) : '');
+        return convert(Math.floor(n/10000000)) + ' Crore' + (n%10000000 ? ' ' + convert(n%10000000) : '');
+      };
+      return convert(num).trim();
+    }
+
+    function fmtDate(d) {
+      if (!d) return '';
+      const p = d.split('-');
+      if (p.length !== 3) return d;
+      return `${p[2]}-${p[1]}-${p[0]}`;
+    }
+
+    function escBr(str) {
+      return String(str || '').replace(/\n/g, '<br>');
+    }
+
+    function updateAutoComplete() {
+      const db = window.db || { lrs: [], diesel: [], maint: [] };
+      const fill = (id, arr) => {
+        const uniq = [...new Set(arr.filter(Boolean).map(x => String(x).trim()))];
+        document.getElementById(id).innerHTML = uniq.map(v => `<option value="${v.replace(/"/g, '&quot;')}">`).join('');
+      };
+      fill('dl-trucks', [...(db.lrs||[]).map(x=>x.truck), ...(db.diesel||[]).map(x=>x.truck), ...(db.maint||[]).map(x=>x.truck)]);
+      fill('dl-parties', ['B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD', ...(db.lrs||[]).map(x=>x.party)]);
+      fill('dl-owners', (db.lrs||[]).map(x=>x.ownerName));
+      fill('dl-drivers', (db.lrs||[]).map(x=>x.driver));
+      fill('dl-routes', [...PRESET_ORIGINS, ...(db.lrs||[]).map(x=>x.from)]);
+      fill('dl-locations', [...Object.keys(BG_SHIRKE_SITES), ...(db.lrs||[]).map(x=>x.location)]);
+      fill('dl-billto', [DEFAULT_BILL_TO, ...(db.lrs||[]).map(x=>x.billTo)]);
+      fill('dl-shipto', [...Object.values(BG_SHIRKE_SITES).map(s=>s.consignee), ...(db.lrs||[]).map(x=>x.shipTo)]);
+      fill('dl-consignee', [...Object.values(BG_SHIRKE_SITES).map(s=>s.consignee), ...(db.lrs||[]).map(x=>x.consignee)]);
+    }
+
+    document.getElementById('lrForm').addEventListener('submit', e => {
+      e.preventDefault();
+      autoFillSiteAddress();
+      window.db.lrs.unshift({
+        id: Date.now(),
+        date: lrDate.value, no: lrNo.value, truck: lrTruck.value, party: lrParty.value,
+        from: lrFrom.value, location: lrLocation.value, goods: lrGoods.value, invNo: lrInvNo.value,
+        packages: lrPackages.value, billTo: lrBillTo.value, consignee: lrConsignee.value, buyerGst: lrBuyerGst.value,
+        weight: +lrWeight.value, rate: +lrRate.value, short: +lrShort.value,
+        type: lrType.value, ownerName: lrOwnerName.value, ownerRate: +lrOwnerRate.value, comm: +lrComm.value, ownerPayStatus: 'Pending', ownerPaidDate: '', total: +lrTotal.value,
+        billStatus: 'Pending',
+        driver: lrDriver.value, drvSal: +lrDrvSal.value, drvAdv: +lrDrvAdv.value, drvDed: +lrDrvDed.value, drvNet: +lrDrvNet.value, drvStatus: 'Pending', drvPaidDate: '',
+        invoicePhoto: currentLRPhoto || ''
+      });
+      e.target.reset();
+      document.getElementById('lrParty').value = 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
+      document.getElementById('lrFrom').value = 'Mundhwa, Pune';
+      document.getElementById('lrGoods').value = 'FLY ASH BLOCK';
+      document.getElementById('lrBillTo').value = DEFAULT_BILL_TO;
+      document.getElementById('lrBuyerGst').value = DEFAULT_BUYER_GST;
+      document.getElementById('ocrStatus').classList.add('hidden');
+      document.getElementById('fullOcrStatus').classList.add('hidden');
+      clearLRPhoto();
+      toggleHired();
+      saveDB();
+
+      const msg = document.getElementById('lrSavedMsg');
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 3500);
+    });
+
+    document.getElementById('dieselForm').addEventListener('submit', e => {
+      e.preventDefault();
+      window.db.diesel.unshift({ id: Date.now(), date: dDate.value, truck: dTruck.value, litre: +dLitre.value, amt: +dAmt.value });
+      e.target.reset();
+      saveDB();
+    });
+
+    document.getElementById('maintForm').addEventListener('submit', e => {
+      e.preventDefault();
+      window.db.maint.unshift({ id: Date.now(), date: mDate.value, truck: mTruck.value, desc: mDesc.value, amt: +mAmt.value });
+      e.target.reset();
+      saveDB();
+    });
+
+    function delItem(col, id) {
+      window.db[col] = window.db[col].filter(x => x.id !== id);
+      saveDB();
+    }
+
+    function toggleAllLR(cb) {
+      document.querySelectorAll('.lr-chk').forEach(x => x.checked = cb.checked);
+    }
+
+    function openBillGenerator() {
+      selectedLRIds = [...document.querySelectorAll('.lr-chk:checked')].map(x => Number(x.value));
+      if (!selectedLRIds.length) { alert('Krupaya bill banavnyasathi kaman ek LR select (checkbox tick) kara.'); return; }
+      if (!document.getElementById('bDate').value) document.getElementById('bDate').value = new Date().toISOString().split('T')[0];
+      switchTab('bill');
+    }
+
+    function markSelectedBilled() {
+      if (!selectedLRIds.length) return;
+      if (!window.db.bills) window.db.bills = [];
+      const bNo = (document.getElementById('bNo').value || '').trim() || ('SE/' + Date.now().toString().slice(-4));
+      const bDate = document.getElementById('bDate').value || new Date().toISOString().split('T')[0];
+      const gstRate = Number(document.getElementById('bGst').value || 18);
+      const items = (window.db.lrs || []).filter(x => selectedLRIds.includes(x.id));
+      if (!items.length) return;
+      const subTotal = items.reduce((a, b) => a + b.total, 0);
+      const grandTotal = gstRate > 0 ? subTotal * 1.18 : subTotal;
+
+      // Mark each LR as Billed so it leaves "Pending" filter
+      window.db.lrs.forEach(x => {
+        if (selectedLRIds.includes(x.id)) {
+          x.billStatus = 'Billed';
+          x.billNo = bNo;
+        }
+      });
+
+      // Save or update bill record in db.bills
+      const existing = window.db.bills.find(b => b.billNo === bNo);
+      if (existing) {
+        existing.billDate = bDate;
+        existing.party = items[0].party;
+        existing.lrIds = [...new Set([...(existing.lrIds || []), ...selectedLRIds])];
+        existing.lrNos = items.map(i => i.no);
+        existing.subTotal = subTotal;
+        existing.gstRate = gstRate;
+        existing.grandTotal = grandTotal;
+      } else {
+        window.db.bills.unshift({
+          id: Date.now(),
+          billNo: bNo,
+          billDate: bDate,
+          party: items[0].party,
+          lrIds: [...selectedLRIds],
+          lrNos: items.map(i => i.no),
+          subTotal,
+          gstRate,
+          grandTotal,
+          status: 'Billed',
+          paidDate: '',
+          paidMode: '',
+          paidRef: ''
+        });
+      }
+
+      saveDB();
+      alert(`Bill ${bNo} finalized! He LRs aata "Pending" madhun "Billed" madhe shift zale ahet ani "Pending Bills & Payments" tab madhe distil.`);
+      switchTab('bills');
+    }
+
+    function openMarkPaidModal(billId) {
+      const bill = (window.db.bills || []).find(b => b.id === billId);
+      if (!bill) return;
+      document.getElementById('paidBillId').value = bill.id;
+      document.getElementById('markPaidTitle').innerText = `Mark Bill ${bill.billNo} as Paid (₹${bill.grandTotal.toLocaleString('en-IN',{minimumFractionDigits:2})})`;
+      document.getElementById('paidDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('paidRef').value = '';
+      document.getElementById('markPaidModal').classList.remove('hidden');
+    }
+
+    function closeMarkPaidModal() {
+      document.getElementById('markPaidModal').classList.add('hidden');
+    }
+
+    function submitMarkPaid(e) {
+      e.preventDefault();
+      const billId = Number(document.getElementById('paidBillId').value);
+      const paidDate = document.getElementById('paidDate').value;
+      const paidMode = document.getElementById('paidMode').value;
+      const paidRef = document.getElementById('paidRef').value.trim();
+
+      const bill = (window.db.bills || []).find(b => b.id === billId);
+      if (!bill) return;
+
+      bill.status = 'Paid';
+      bill.paidDate = paidDate;
+      bill.paidMode = paidMode;
+      bill.paidRef = paidRef;
+
+      // Auto-sync all LRs in this bill to Paid
+      (window.db.lrs || []).forEach(lr => {
+        if ((bill.lrIds || []).includes(lr.id)) {
+          lr.billStatus = 'Paid';
+          lr.paidDate = paidDate;
+        }
+      });
+
+      closeMarkPaidModal();
+      saveDB();
+    }
+
+    function deleteBill(billId) {
+      if (!confirm('Ha bill delete karaycha ka? (Tyatle LRs parat Pending madhe jatil)')) return;
+      const bill = (window.db.bills || []).find(b => b.id === billId);
+      if (bill) {
+        (window.db.lrs || []).forEach(lr => {
+          if ((bill.lrIds || []).includes(lr.id)) {
+            lr.billStatus = 'Pending';
+            delete lr.billNo;
+            delete lr.paidDate;
+          }
+        });
+      }
+      window.db.bills = (window.db.bills || []).filter(b => b.id !== billId);
+      saveDB();
+    }
+
+    function markDriverPaid(lrId) {
+      const lr = (window.db.lrs || []).find(x => x.id === lrId);
+      if (!lr) return;
+      const defaultDate = new Date().toISOString().split('T')[0];
+      const paidDate = prompt(`Driver "${lr.driver || 'Driver'}" chi LR ${lr.no} sathi ₹${lr.drvNet} salary paid date taka (YYYY-MM-DD):`, defaultDate);
+      if (!paidDate) return;
+      lr.drvStatus = 'Paid';
+      lr.drvPaidDate = paidDate.trim();
+      saveDB();
+    }
+
+    function markDriverUnpaid(lrId) {
+      const lr = (window.db.lrs || []).find(x => x.id === lrId);
+      if (!lr) return;
+      lr.drvStatus = 'Pending';
+      lr.drvPaidDate = '';
+      saveDB();
+    }
+
+    function markOwnerPaid(lrId) {
+      const lr = (window.db.lrs || []).find(x => x.id === lrId);
+      if (!lr) return;
+      const ownerAmt = lr.weight > 0 ? lr.weight * lr.ownerRate : lr.ownerRate;
+      const defaultDate = new Date().toISOString().split('T')[0];
+      const paidDate = prompt(`Owner "${lr.ownerName || 'Owner'}" chi LR ${lr.no} sathi ₹${ownerAmt.toFixed(0)} payment paid date taka (YYYY-MM-DD):`, defaultDate);
+      if (!paidDate) return;
+      lr.ownerPayStatus = 'Paid';
+      lr.ownerPaidDate = paidDate.trim();
+      saveDB();
+    }
+
+    function markOwnerUnpaid(lrId) {
+      const lr = (window.db.lrs || []).find(x => x.id === lrId);
+      if (!lr) return;
+      lr.ownerPayStatus = 'Pending';
+      lr.ownerPaidDate = '';
+      saveDB();
+    }
+
+    function renderBillPreview() {
+      const items = (window.db.lrs || []).filter(x => selectedLRIds.includes(x.id));
+      const box = document.getElementById('billPreview');
+      if (!items.length) {
+        box.innerHTML = '<p class="text-slate-500 text-center py-8">LR Entry & Filter tab madhun LR select karun "Generate Company Bill" var click kara.</p>';
+        return;
+      }
+      const copyType = document.getElementById('bCopyType').value;
+      const bNo = document.getElementById('bNo').value;
+      const bDate = fmtDate(document.getElementById('bDate').value);
+      const gstRate = Number(document.getElementById('bGst').value || 18);
+      const first = items[0];
+      const subTotal = items.reduce((a, b) => a + b.total, 0);
+      const cgst = gstRate > 0 ? subTotal * 0.09 : 0;
+      const sgst = gstRate > 0 ? subTotal * 0.09 : 0;
+      const grandTotal = subTotal + cgst + sgst;
+      const words = numberToWordsINR(grandTotal);
+
+      const billToDisplay = escBr(first.billTo || DEFAULT_BILL_TO);
+      const siteLookup = BG_SHIRKE_SITES[(first.location || '').trim().toUpperCase()];
+      const consigneeDisplay = escBr(first.consignee || (siteLookup ? siteLookup.consignee : (first.location || first.party)));
+
+      if (copyType === 'TAX_INVOICE') {
+        box.innerHTML = `
+          <div class="text-center border-b-2 border-slate-900 pb-2 mb-2">
+            <h1 class="text-xl font-black tracking-wide text-slate-900">SAMARTH ENTERPRISES</h1>
+            <p class="text-[10px] font-bold tracking-wider uppercase text-slate-700">TRANSPORT CONTRACTOR &amp; COMMISSION AGENT</p>
+            <p class="text-[10px] text-slate-700">Mantarwadi Katraj Bypass Road, Near Handewadi Chowk, Sr. No. 18/4, Handewadi, Tal - Haveli, Dist - Pune, Pincode 412308</p>
+            <p class="text-[10px] text-slate-800 font-semibold">Mobile: +91 7741043472/9225522772 | E-mail: samarthenterprises2772@gmail.com</p>
+            <p class="text-[10px] font-bold text-slate-900">GSTIN: 27BUIPG8722J1ZB | PAN: BUIPG8722J</p>
+          </div>
+          <div class="flex justify-between items-center bg-slate-900 text-white px-3 py-1 mb-2">
+            <span class="font-bold tracking-wider text-xs">TAX INVOICE</span>
+            <span class="text-[10px]">Transport Mode: Road</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 border border-slate-400 p-2 mb-2 text-[10.5px]">
+            <div>
+              <p><b>Invoice No:</b> ${bNo}</p>
+              <p><b>Date:</b> ${bDate}</p>
+            </div>
+            <div class="text-right">
+              <p><b>Place of Supply:</b> Maharashtra</p>
+              <p><b>State Name:</b> Maharashtra (Code: 27)</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-2 text-[10.5px]">
+            <div class="border border-slate-400 p-2">
+              <p class="font-bold underline mb-0.5">BILL TO (BUYER)</p>
+              <p class="font-semibold">${billToDisplay}</p>
+              <p><b>GSTIN/UIN:</b> ${first.buyerGst || DEFAULT_BUYER_GST}</p>
+              <p>State Name: Maharashtra, Code: 27</p>
+            </div>
+            <div class="border border-slate-400 p-2">
+              <p class="font-bold underline mb-0.5">CONSIGNEE (SHIP TO)</p>
+              <p class="font-semibold">${consigneeDisplay}</p>
+              <p><b>GSTIN/UIN:</b> ${first.buyerGst || DEFAULT_BUYER_GST}</p>
+              <p>State Name: Maharashtra, Code: 27</p>
+            </div>
+          </div>
+          <table class="w-full border-collapse inv-table text-[10.5px] mb-2">
+            <thead class="bg-slate-200">
+              <tr>
+                <th>Date</th><th>DESCRIPTION OF GOODS</th><th>Invoice No.</th><th>Vehicle No.</th><th>From</th><th>To</th><th class="text-right">Freight (₹)</th><th class="text-right">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map(x => `<tr>
+                <td>${fmtDate(x.date)}</td><td>${x.goods || 'FLY ASH BLOCK'}</td><td>${x.invNo || '-'}</td><td>${x.truck}</td><td>${x.from || 'Mundhwa, Pune'}</td><td>${x.location || '-'}</td>
+                <td class="text-right">${x.total.toLocaleString('en-IN',{minimumFractionDigits:2})}</td><td class="text-right">${x.total.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+              </tr>`).join('')}
+              <tr><td colspan="7" class="text-right font-semibold">Sub Total (Taxable Value)</td><td class="text-right font-semibold">₹${subTotal.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+              ${gstRate > 0 ? `
+              <tr><td colspan="7" class="text-right">CGST @ 9%</td><td class="text-right">₹${cgst.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+              <tr><td colspan="7" class="text-right">SGST @ 9%</td><td class="text-right">₹${sgst.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+              ` : ''}
+              <tr class="bg-slate-100 font-bold text-xs"><td colspan="7" class="text-right">Grand Total</td><td class="text-right">₹${grandTotal.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+            </tbody>
+          </table>
+          <div class="border border-slate-400 p-1.5 mb-2 text-[10.5px]"><b>Amount in Words:</b> INR ${words} Only.</div>
+          <div class="grid grid-cols-2 gap-3 border border-slate-400 p-2 mb-2 text-[10px]">
+            <div>
+              <p class="font-bold underline mb-0.5">BANK DETAILS</p>
+              <p><b>Bank Name:</b> Sant Sopankaka Sahakari Bank LTD</p>
+              <p><b>A/c No:</b> 019002100000046</p>
+              <p><b>IFSC Code:</b> SANT000002</p>
+              <p><b>PAN NO:</b> BUIPG8722J</p>
+              <p><b>GSTIN:</b> 27BUIPG8722J1ZB</p>
+            </div>
+            <div class="text-right flex flex-col justify-between">
+              <p class="font-bold">For SAMARTH ENTERPRISES</p>
+              <p class="pt-10 font-semibold">Authorized Signatory</p>
+            </div>
+          </div>
+          <div class="border border-slate-400 p-2 text-[9.5px]">
+            <p class="font-bold underline">DECLARATION</p>
+            <p>WE ARE UNDER FORWARD CHARGE MECHANISM (FCM). GST @ 18% (CGST 9% + SGST 9%) is charged on this invoice and Reverse Charge Mechanism (RCM) does not apply.</p>
+            <p>We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.</p>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="text-center border-b-2 border-slate-900 pb-2 mb-2">
+            <h1 class="text-xl font-black tracking-wide text-slate-900">SAMARTH ENTERPRISES</h1>
+            <p class="text-[10px] text-slate-700">Mantarwadi Katraj Bypass Road, Near Handewadi Chowk, Sr.No. 18/4, Handewadi, Tal - Haveli, Dist-Pune, Pincode - 412308.</p>
+            <p class="text-[10px] text-slate-800 font-semibold">Mobile: +91 7741043472/9225522772 | E-mail: samarthenterprises2772@gmail.com</p>
+          </div>
+          <div class="flex justify-between items-center bg-slate-900 text-white px-3 py-1 mb-2">
+            <span class="font-bold text-xs">BILL RECEIVING COPY / ACKNOWLEDGEMENT</span>
+            <span class="text-[10px] font-semibold">OFFICE/DUPLICATE COPY</span>
+          </div>
+          <table class="w-full border-collapse inv-table text-[10.5px] mb-2">
+            <tr>
+              <th class="bg-slate-100 text-left w-1/6">Bill Reference</th><th class="bg-slate-100 text-left w-1/3">Details</th>
+              <th class="bg-slate-100 text-left w-1/6">Party &amp; Tax Details</th><th class="bg-slate-100 text-left w-1/3">Details</th>
+            </tr>
+            <tr><td><b>Bill No.</b></td><td>${bNo}</td><td><b>Billed To</b></td><td>${billToDisplay}</td></tr>
+            <tr><td><b>Bill Date</b></td><td>${bDate}</td><td><b>Buyer GSTIN / UIN</b></td><td>${first.buyerGst || DEFAULT_BUYER_GST}</td></tr>
+            <tr><td><b>Invoice Ref.</b></td><td>${items.map(i=>i.invNo||'-').join(', ')}</td><td><b>Consignee</b></td><td>${consigneeDisplay}</td></tr>
+            <tr><td><b>Supplier PAN</b></td><td>BUIPG8722J</td><td><b>Supplier GST No.</b></td><td>27BUIPG8722J1ZB</td></tr>
+          </table>
+          <table class="w-full border-collapse inv-table text-[10.5px] mb-2">
+            <thead class="bg-slate-200">
+              <tr><th>Sr.</th><th>Date</th><th>Description of Goods</th><th>Vehicle No.</th><th>From - To</th><th>Packages</th><th class="text-right">Freight / Net Value</th></tr>
+            </thead>
+            <tbody>
+              ${items.map((x, idx) => `<tr>
+                <td>${idx+1}</td><td>${fmtDate(x.date)}</td><td>${x.goods || 'FLY ASH BLOCK'}</td><td>${x.truck}</td><td>${x.from || 'MUNDHWA'} → ${x.location || ''}</td><td>${x.packages || '-'}</td>
+                <td class="text-right">${x.total.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+              </tr>`).join('')}
+              <tr><td colspan="6" class="text-right font-semibold">Subtotal (Freight)</td><td class="text-right font-semibold">${subTotal.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+              ${gstRate > 0 ? `
+              <tr><td colspan="6" class="text-right">9% CGST</td><td class="text-right">${cgst.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+              <tr><td colspan="6" class="text-right">9% SGST</td><td class="text-right">${sgst.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+              ` : ''}
+              <tr class="bg-slate-100 font-bold text-xs"><td colspan="6" class="text-right">Total Bill Amount (INR)</td><td class="text-right">${grandTotal.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+            </tbody>
+          </table>
+          <div class="border border-slate-400 p-1.5 mb-3 text-[10.5px]"><b>Amount in Words:</b> INR ${words.toUpperCase()} ONLY.</div>
+          <div class="border border-slate-400 p-3 text-[10.5px]">
+            <p class="font-bold underline mb-1">RECEIVER'S ACKNOWLEDGEMENT</p>
+            <p class="mb-6">Received original Tax Invoice for Bill No. <b>${bNo}</b> dated <b>${bDate}</b> for freight charges amounting to <b>INR ${grandTotal.toLocaleString('en-IN',{minimumFractionDigits:2})}</b> (Forward Charge Mechanism).</p>
+            <div class="grid grid-cols-3 gap-4 pt-8 text-center text-[10px] font-semibold">
+              <div class="border-t border-slate-500 pt-1">Received at Transport Section HQ</div>
+              <div class="border-t border-slate-500 pt-1">Site Runner Received Name &amp; Signature</div>
+              <div class="border-t border-slate-500 pt-1">Site Account Received Name &amp; Signature</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.renderAll = function() {
+      const db = window.db || { lrs: [], diesel: [], maint: [] };
+      updateAutoComplete();
+      if (isLROnlyMode) return;
+
+      const income = (db.lrs || []).reduce((a, b) => a + b.total, 0);
+      const comm = (db.lrs || []).filter(x => x.type === 'hired').reduce((a, b) => a + b.comm, 0);
+      const dExp = (db.diesel || []).reduce((a, b) => a + b.amt, 0);
+      const mExp = (db.maint || []).reduce((a, b) => a + b.amt, 0);
+      const drvExp = (db.lrs || []).filter(x => x.type === 'own').reduce((a, b) => a + b.drvSal, 0);
+      const totalExp = dExp + mExp + drvExp;
+
+      document.getElementById('stat-income').innerText = '₹' + income.toLocaleString('en-IN');
+      document.getElementById('stat-expense').innerText = '₹' + totalExp.toLocaleString('en-IN');
+      document.getElementById('stat-commission').innerText = '₹' + comm.toLocaleString('en-IN');
+      document.getElementById('stat-profit').innerText = '₹' + (income - totalExp).toLocaleString('en-IN');
+
+      const fp = (document.getElementById('fltParty')?.value || '').toLowerCase();
+      const fl = (document.getElementById('fltLoc')?.value || '').toLowerCase();
+      const fs = document.getElementById('fltStatus')?.value || '';
+      const filteredLRs = (db.lrs || []).filter(x =>
+        (!fp || (x.party||'').toLowerCase().includes(fp)) &&
+        (!fl || (x.location||'').toLowerCase().includes(fl)) &&
+        (!fs || x.billStatus === fs)
+      );
+
+      lrTable.innerHTML = filteredLRs.map(x => `<tr>
+        <td class="p-3"><input type="checkbox" class="lr-chk" value="${x.id}"></td>
+        <td class="p-3">${fmtDate(x.date)}</td>
+        <td class="p-3 font-semibold">${x.no}</td>
+        <td class="p-3">${x.truck}</td>
+        <td class="p-3">${x.party}<br><span class="text-[11px] text-slate-500">${x.from || 'Mundhwa'} → ${x.location || ''}</span></td>
+        <td class="p-3 font-bold">₹${x.total.toLocaleString('en-IN')}</td>
+        <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.billStatus}</span></td>
+        <td class="p-3 space-x-2 whitespace-nowrap">${x.invoicePhoto ? `<button onclick="viewLRPhoto(${x.id})" class="text-amber-700 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded text-xs font-bold">📷 Photo</button>` : ''}<button onclick="delItem('lrs',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td>
+      </tr>`).join('');
+
+      const hiredAll = (db.lrs || []).filter(x => x.type === 'hired');
+      const ownPayPending = hiredAll.filter(x => (x.ownerPayStatus || 'Pending') !== 'Paid').reduce((a, b) => a + (b.weight > 0 ? b.weight * b.ownerRate : b.ownerRate), 0);
+      const ownPayPaid = hiredAll.filter(x => x.ownerPayStatus === 'Paid').reduce((a, b) => a + (b.weight > 0 ? b.weight * b.ownerRate : b.ownerRate), 0);
+      const elOP = document.getElementById('own-stat-pending');
+      if (elOP) elOP.innerText = '₹' + ownPayPending.toLocaleString('en-IN', {maximumFractionDigits:0});
+      const elOPa = document.getElementById('own-stat-paid');
+      if (elOPa) elOPa.innerText = '₹' + ownPayPaid.toLocaleString('en-IN', {maximumFractionDigits:0});
+
+      const fltOS = document.getElementById('fltOwnerStatus')?.value || 'Pending';
+      const hired = hiredAll.filter(x => {
+        const st = x.ownerPayStatus || 'Pending';
+        return fltOS === 'All' || st === fltOS;
+      });
+      const byOwner = {};
+      hired.forEach(x => {
+        const key = (x.ownerName || 'Unknown Owner').trim();
+        if (!byOwner[key]) byOwner[key] = [];
+        byOwner[key].push(x);
+      });
+      ownerCommContainer.innerHTML = Object.keys(byOwner).map(owner => {
+        const list = byOwner[owner];
+        const sumParty = list.reduce((a, b) => a + b.total, 0);
+        const sumOwner = list.reduce((a, b) => a + ((b.weight>0 ? b.weight*b.ownerRate : b.ownerRate)), 0);
+        const sumComm = list.reduce((a, b) => a + b.comm, 0);
+        return `<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-slate-900 text-white p-3 flex flex-wrap justify-between items-center text-xs">
+            <span class="font-bold text-sm text-amber-400">Owner: ${owner}</span>
+            <span>Trips: <b>${list.length}</b> | Party ₹${sumParty.toLocaleString('en-IN')} | Owner Payable: <b>₹${sumOwner.toLocaleString('en-IN')}</b> | Commission: <b class="text-emerald-400">₹${sumComm.toLocaleString('en-IN')}</b></span>
+          </div>
+          <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100"><tr><th class="p-2">Date</th><th class="p-2">LR No</th><th class="p-2">Truck</th><th class="p-2">Party ₹</th><th class="p-2">Owner Payable ₹</th><th class="p-2">Commission ₹</th><th class="p-2">Status</th><th class="p-2">Action</th></tr></thead>
+            <tbody class="divide-y">${list.map(x => {
+              const st = x.ownerPayStatus || 'Pending';
+              return `<tr>
+                <td class="p-2">${fmtDate(x.date)}</td>
+                <td class="p-2 font-semibold">${x.no}</td>
+                <td class="p-2">${x.truck}</td>
+                <td class="p-2">₹${x.total}</td>
+                <td class="p-2 font-semibold">₹${(x.weight>0?x.weight*x.ownerRate:x.ownerRate).toFixed(0)}</td>
+                <td class="p-2 font-bold text-amber-600">₹${x.comm}</td>
+                <td class="p-2">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-bold ${st === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                    ${st === 'Paid' ? '✓ Paid' : 'Pending'}
+                  </span>
+                  ${st === 'Paid' && x.ownerPaidDate ? `<br><span class="text-[10px] text-slate-500">${fmtDate(x.ownerPaidDate)}</span>` : ''}
+                </td>
+                <td class="p-2 whitespace-nowrap">
+                  ${st !== 'Paid'
+                    ? `<button onclick="markOwnerPaid(${x.id})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-bold">Mark Paid</button>`
+                    : `<button onclick="markOwnerUnpaid(${x.id})" class="text-amber-700 hover:underline text-[11px] font-semibold">Undo</button>`}
+                </td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500 bg-white p-6 rounded-xl border border-slate-200 text-center">Kahi pending hired truck owner payment nahiye ya filter madhe.</p>';
+
+      const ownTrips = (db.lrs || []).filter(x => x.type === 'own');
+      const drvPendingAmt = ownTrips.filter(x => (x.drvStatus || 'Pending') !== 'Paid').reduce((a, b) => a + (b.drvNet || 0), 0);
+      const drvPaidAmt = ownTrips.filter(x => x.drvStatus === 'Paid').reduce((a, b) => a + (b.drvNet || 0), 0);
+      const elDP = document.getElementById('drv-stat-pending');
+      if (elDP) elDP.innerText = '₹' + drvPendingAmt.toLocaleString('en-IN');
+      const elDPa = document.getElementById('drv-stat-paid');
+      if (elDPa) elDPa.innerText = '₹' + drvPaidAmt.toLocaleString('en-IN');
+
+      const fltDS = document.getElementById('fltDrvStatus')?.value || 'Pending';
+      const filteredOwn = ownTrips.filter(x => {
+        const st = x.drvStatus || 'Pending';
+        return fltDS === 'All' || st === fltDS;
+      });
+      driverTable.innerHTML = filteredOwn.length ? filteredOwn.map(x => {
+        const st = x.drvStatus || 'Pending';
+        return `<tr>
+          <td class="p-3">${fmtDate(x.date)}</td>
+          <td class="p-3 font-semibold">${x.no}</td>
+          <td class="p-3">${x.truck}</td>
+          <td class="p-3">${x.driver || '-'}</td>
+          <td class="p-3">₹${x.drvSal}</td>
+          <td class="p-3">₹${x.drvAdv}</td>
+          <td class="p-3">₹${x.drvDed}</td>
+          <td class="p-3 font-bold">₹${x.drvNet}</td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded text-xs font-bold ${st === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+              ${st === 'Paid' ? '✓ Paid' : 'Pending'}
+            </span>
+            ${st === 'Paid' && x.drvPaidDate ? `<br><span class="text-[10px] text-slate-500">${fmtDate(x.drvPaidDate)}</span>` : ''}
+          </td>
+          <td class="p-3 whitespace-nowrap">
+            ${st !== 'Paid'
+              ? `<button onclick="markDriverPaid(${x.id})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold">Mark Paid</button>`
+              : `<button onclick="markDriverUnpaid(${x.id})" class="text-amber-700 hover:underline text-xs font-semibold">Undo</button>`}
+          </td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="10" class="p-6 text-center text-slate-500 text-sm">Kahi pending driver salary nahiye ya filter madhe.</td></tr>`;
+      dieselTable.innerHTML = (db.diesel || []).map(x => `<tr><td class="p-3">${fmtDate(x.date)}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.litre} L</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3"><button onclick="delItem('diesel',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('');
+      maintTable.innerHTML = (db.maint || []).map(x => `<tr><td class="p-3">${fmtDate(x.date)}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.desc}</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3"><button onclick="delItem('maint',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('');
+
+      const trucks = [...new Set([...(db.lrs||[]).map(x=>x.truck), ...(db.diesel||[]).map(x=>x.truck), ...(db.maint||[]).map(x=>x.truck)].filter(Boolean))];
+      truckSummaryTable.innerHTML = trucks.map(t => {
+        const inc = (db.lrs||[]).filter(x=>x.truck===t).reduce((a,b)=>a+b.total,0);
+        const d = (db.diesel||[]).filter(x=>x.truck===t).reduce((a,b)=>a+b.amt,0);
+        const drv = (db.lrs||[]).filter(x=>x.truck===t && x.type==='own').reduce((a,b)=>a+b.drvSal,0);
+        const m = (db.maint||[]).filter(x=>x.truck===t).reduce((a,b)=>a+b.amt,0);
+        const totExp = d + drv + m;
+        const bal = inc - totExp;
+        return `<tr><td class="p-3 font-bold">${t}</td><td class="p-3 text-emerald-700 font-semibold">₹${inc.toLocaleString('en-IN')}</td><td class="p-3">₹${d.toLocaleString('en-IN')}</td><td class="p-3">₹${drv.toLocaleString('en-IN')}</td><td class="p-3">₹${m.toLocaleString('en-IN')}</td><td class="p-3 text-rose-600 font-semibold">₹${totExp.toLocaleString('en-IN')}</td><td class="p-3 font-bold ${bal>=0?'text-emerald-700':'text-rose-600'}">₹${bal.toLocaleString('en-IN')}</td></tr>`;
+      }).join('');
+
+      // Render Pending Bills & Payment Tracker
+      const bills = db.bills || [];
+      const bTotalAmt = bills.reduce((a, b) => a + (b.grandTotal || 0), 0);
+      const bPendingAmt = bills.filter(b => b.status !== 'Paid').reduce((a, b) => a + (b.grandTotal || 0), 0);
+      const bPaidAmt = bills.filter(b => b.status === 'Paid').reduce((a, b) => a + (b.grandTotal || 0), 0);
+      const elBT = document.getElementById('bill-stat-total');
+      if (elBT) elBT.innerText = '₹' + bTotalAmt.toLocaleString('en-IN', {minimumFractionDigits:2});
+      const elBP = document.getElementById('bill-stat-pending');
+      if (elBP) elBP.innerText = '₹' + bPendingAmt.toLocaleString('en-IN', {minimumFractionDigits:2});
+      const elBPa = document.getElementById('bill-stat-paid');
+      if (elBPa) elBPa.innerText = '₹' + bPaidAmt.toLocaleString('en-IN', {minimumFractionDigits:2});
+
+      const fltBS = document.getElementById('fltBillStatus')?.value || 'Billed';
+      const filteredBills = bills.filter(b => fltBS === 'All' || b.status === fltBS);
+      const billsTbody = document.getElementById('billsTable');
+      if (billsTbody) {
+        billsTbody.innerHTML = filteredBills.length ? filteredBills.map(b => `<tr>
+          <td class="p-3"><span class="font-bold text-slate-900">${b.billNo}</span><br><span class="text-[11px] text-slate-500">${fmtDate(b.billDate)}</span></td>
+          <td class="p-3 text-xs font-semibold">${b.party || '-'}</td>
+          <td class="p-3 text-xs">${(b.lrNos || []).join(', ') || '-'}</td>
+          <td class="p-3 text-right font-bold">₹${(b.grandTotal || 0).toLocaleString('en-IN', {minimumFractionDigits:2})}</td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded text-xs font-bold ${b.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+              ${b.status === 'Paid' ? '✓ Paid' : 'Pending Payment'}
+            </span>
+          </td>
+          <td class="p-3 text-xs">
+            ${b.status === 'Paid'
+              ? `<b>${fmtDate(b.paidDate)}</b><br><span class="text-slate-500">${b.paidMode || ''}${b.paidRef ? ' • ' + b.paidRef : ''}</span>`
+              : '<span class="text-slate-400">-</span>'}
+          </td>
+          <td class="p-3 space-x-2 whitespace-nowrap">
+            ${b.status !== 'Paid' ? `<button onclick="openMarkPaidModal(${b.id})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold">Mark Paid</button>` : ''}
+            <button onclick="deleteBill(${b.id})" class="text-rose-600 text-xs font-bold">Delete</button>
+          </td>
+        </tr>`).join('') : `<tr><td colspan="7" class="p-6 text-center text-slate-500 text-sm">Kahi bills nahiye ya filter madhe.</td></tr>`;
+      }
+
+      updateCharts(income, totalExp, dExp, drvExp, mExp);
+    };
+
+    function updateCharts(inc=0, exp=0, d=0, drv=0, m=0) {
+      if (pnlChart) pnlChart.destroy();
+      pnlChart = new Chart(document.getElementById('pnlChart'), {
+        type: 'bar',
+        data: { labels: ['Income', 'Expenses', 'Net Profit'], datasets: [{ label: 'Amount (₹)', data: [inc, exp, inc-exp], backgroundColor: ['#10b981', '#f43f5e', '#f59e0b'] }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+      if (expChart) expChart.destroy();
+      expChart = new Chart(document.getElementById('expChart'), {
+        type: 'doughnut',
+        data: { labels: ['Diesel', 'Driver Salary', 'Maintenance'], datasets: [{ data: [d, drv, m], backgroundColor: ['#0f172a', '#f59e0b', '#64748b'] }] },
+        options: { responsive: true }
+      });
+    }
+
+    function downloadBackup() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], {type:'application/json'}));
+      a.download = 'Samartha_Transport_Backup.json';
+      a.click();
+    }
+
+    function restoreBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { window.db = JSON.parse(r.result); saveDB(); alert('Backup Restored & Synced!'); };
+      r.readAsText(file);
+    }
+
+    function exportCSV() {
+      let csv = 'Date,LR No,Vehicle No,Party,From,Location,Goods,InvoiceNo,Packages,Weight(MT),Rate,Total,Status\n';
+      (window.db.lrs || []).forEach(x => csv += `${x.date},${x.no},${x.truck},${x.party},${x.from||''},${x.location||''},${x.goods||''},${x.invNo||''},${x.packages||''},${x.weight},${x.rate},${x.total},${x.billStatus}\n`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+      a.download = 'Samartha_LR_Report.csv';
+      a.click();
+    }
+
+    applyLROnlyMode();
+    renderAll();
+  </script>
+
+  <!-- Photo Viewer Modal -->
+  <div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onclick="closePhotoModal()">
+    <div class="bg-white rounded-xl max-w-3xl w-full p-3 space-y-2" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b pb-2">
+        <p id="photoModalTitle" class="font-bold text-sm text-slate-900">Invoice Photo Copy</p>
+        <div class="flex gap-2">
+          <a id="photoModalDownload" download="LR_Invoice.jpg" class="px-3 py-1 bg-amber-500 text-slate-900 rounded-lg text-xs font-bold">Download</a>
+          <button type="button" onclick="closePhotoModal()" class="px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold">Close</button>
+        </div>
+      </div>
+      <div class="max-h-[75vh] overflow-auto flex justify-center bg-slate-100 rounded-lg p-2">
+        <img id="photoModalImg" src="" alt="Saved Invoice" class="max-w-full h-auto rounded">
+      </div>
+    </div>
+  </div>
+
+  <!-- Mark Bill Paid Modal -->
+  <div id="markPaidModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="closeMarkPaidModal()">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 id="markPaidTitle" class="font-bold text-base text-slate-900">Mark Bill as Paid</h3>
+        <button type="button" onclick="closeMarkPaidModal()" class="text-slate-500 hover:text-slate-900 font-bold text-lg">&times;</button>
+      </div>
+      <form id="markPaidForm" class="space-y-3" onsubmit="submitMarkPaid(event)">
+        <input type="hidden" id="paidBillId">
+        <div>
+          <label class="text-xs font-semibold">Payment Date</label>
+          <input type="date" id="paidDate" required class="w-full mt-1 p-2 border rounded-lg text-sm">
+        </div>
+        <div>
+          <label class="text-xs font-semibold">Payment Mode</label>
+          <select id="paidMode" class="w-full mt-1 p-2 border rounded-lg text-sm">
+            <option value="NEFT / RTGS">NEFT / RTGS</option>
+            <option value="UPI">UPI</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold">UTR / Cheque No / Remarks (Optional)</label>
+          <input type="text" id="paidRef" placeholder="e.g. UTR123456 / Chq 004521" class="w-full mt-1 p-2 border rounded-lg text-sm">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeMarkPaidModal()" class="px-4 py-2 bg-slate-200 text-slate-800 rounded-lg text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">✓ Confirm Paid</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

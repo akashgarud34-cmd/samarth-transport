@@ -424,7 +424,7 @@
       statusEl.textContent = 'Scanning invoice with Gemini AI...';
       const base64Data = currentAttachedImage.split(',')[1];
       const prompt = 'Extract transport LR / tax invoice details and return ONLY valid JSON with keys: date (YYYY-MM-DD), lrNo, company, from, to, weight (number in MT), truck, freight (number).';
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      const models = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
       let lastError = '';
 
       for (const model of models) {

@@ -221,8 +221,9 @@
                 <option value="hired">Hired / Market Truck (Commission)</option>
               </select>
             </div>
-            <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div class="hired-field hidden"><label class="text-xs font-semibold">Commission Earned (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border rounded-lg text-sm font-bold text-amber-700"></div>
+            <div class="own-field"><label class="text-xs font-semibold">Own Truck Freight (₹)</label><input type="number" step="0.01" id="lrOwnFreight" value="0" oninput="calcLR(true)" placeholder="Enter Own Truck Freight" class="w-full mt-1 p-2 border border-emerald-300 bg-emerald-50/40 rounded-lg text-sm font-semibold text-emerald-900"></div>
+            <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR(false)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="hired-field hidden"><label class="text-xs font-semibold">Hired Truck Freight (₹)</label><input type="number" step="0.01" id="lrHiredFreight" value="0" oninput="calcLR(true)" placeholder="Freight to pay hired truck" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold text-amber-900"></div>
             <div class="owner-only"><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" id="lrTotal" readonly class="w-full mt-1 p-2 bg-emerald-50 border rounded-lg text-sm font-bold text-emerald-700"></div>
           </div>
 
@@ -689,6 +690,8 @@
       lrShort.value = lr.short || 0;
       lrType.value = lr.type || 'own';
       lrOwnerRate.value = lr.ownerRate || 0;
+      if (document.getElementById('lrOwnFreight')) document.getElementById('lrOwnFreight').value = lr.ownFreight || lr.total || 0;
+      if (document.getElementById('lrHiredFreight')) document.getElementById('lrHiredFreight').value = lr.hiredFreight || (lr.weight && lr.ownerRate ? (lr.weight * lr.ownerRate).toFixed(2) : 0);
       lrBillNo.value = lr.billNo || '';
       lrBillDate.value = lr.billDate || '';
       lrBillStatus.value = lr.billStatus || 'Pending';
@@ -745,20 +748,36 @@
     function toggleHired() {
       const isHired = document.getElementById('lrType').value === 'hired';
       document.querySelectorAll('.hired-field').forEach(el => el.classList.toggle('hidden', !isHired));
+      document.querySelectorAll('.own-field').forEach(el => el.classList.toggle('hidden', isHired));
       document.getElementById('driverBox').classList.toggle('hidden', isHired);
       calcLR();
     }
 
-    function calcLR() {
+    function calcLR(manualFreight = false) {
       const w = parseFloat(document.getElementById('lrWeight').value) || 0;
       const r = parseFloat(document.getElementById('lrRate').value) || 0;
       const s = parseFloat(document.getElementById('lrShort').value) || 0;
       const total = Math.max(0, (w * r) - s);
       document.getElementById('lrTotal').value = total.toFixed(2);
 
+      const isHired = document.getElementById('lrType').value === 'hired';
+      const ownFreightEl = document.getElementById('lrOwnFreight');
+      const hiredFreightEl = document.getElementById('lrHiredFreight');
       const or = parseFloat(document.getElementById('lrOwnerRate').value) || 0;
-      const comm = Math.max(0, (r - or) * w);
-      document.getElementById('lrComm').value = comm.toFixed(2);
+
+      if (!isHired) {
+        if (!manualFreight && ownFreightEl && (parseFloat(ownFreightEl.value) === 0 || !ownFreightEl.value)) {
+          ownFreightEl.value = total.toFixed(2);
+        }
+        const lrCommEl = document.getElementById('lrComm'); if (lrCommEl) lrCommEl.value = '0.00';
+      } else {
+        if (!manualFreight && or > 0 && w > 0 && hiredFreightEl) {
+          hiredFreightEl.value = (w * or).toFixed(2);
+        }
+        const hFreight = parseFloat(hiredFreightEl ? hiredFreightEl.value : 0) || 0;
+        const comm = total > 0 ? Math.max(0, total - hFreight) : Math.max(0, (r - or) * w);
+        const lrCommEl = document.getElementById('lrComm'); if (lrCommEl) lrCommEl.value = comm.toFixed(2);
+      }
 
       const sal = parseFloat(document.getElementById('lrDrvSal').value) || 0;
       const adv = parseFloat(document.getElementById('lrDrvAdv').value) || 0;
@@ -789,7 +808,7 @@
         id,
         date: lrDate.value, no: lrNo.value, truck: lrTruck.value, party: lrParty.value, consignor: lrConsignor.value, consignee: lrConsignee.value,
         from: lrFrom.value, to: lrTo.value, route: `${lrFrom.value} - ${lrTo.value}`, weight: +lrWeight.value, rate: +lrRate.value, short: +lrShort.value,
-        type: lrType.value, ownerRate: +lrOwnerRate.value, comm: +lrComm.value, total: +lrTotal.value,
+        type: lrType.value, ownerRate: +lrOwnerRate.value, ownFreight: +(document.getElementById('lrOwnFreight')?.value || 0), hiredFreight: +(document.getElementById('lrHiredFreight')?.value || 0), comm: (lrType.value === 'hired' ? Math.max(0, (+lrTotal.value || 0) - (+(document.getElementById('lrHiredFreight')?.value || 0))) : 0), total: +lrTotal.value,
         billNo: lrBillNo.value, billDate: lrBillDate.value, billStatus: lrBillStatus.value,
         driver: lrDriver.value, drvSal: +lrDrvSal.value, drvAdv: +lrDrvAdv.value, drvDed: +lrDrvDed.value, drvNet: +lrDrvNet.value,
         hasPhoto
@@ -852,7 +871,7 @@
         return `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.no}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${x.consignor || '-'}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${x.consignee || '-'}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${fromVal}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${toVal}</td><td class="p-3 border-l border-slate-200">${x.weight}</td><td class="p-3 font-bold owner-only">₹${x.total}</td><td class="p-3">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '<span class="text-xs text-slate-400">-</span>'}</td><td class="p-3 owner-only"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.billStatus}</span></td><td class="p-3 space-x-2 whitespace-nowrap"><button onclick="editLR(${x.id}, false)" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="owner-only text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`;
       }).join('');
 
-      commTable.innerHTML = (db.lrs || []).filter(x => x.type === 'hired').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.no}</td><td class="p-3">${x.truck}</td><td class="p-3">₹${x.total}</td><td class="p-3">₹${(x.weight*x.ownerRate).toFixed(0)}</td><td class="p-3 font-bold text-amber-600">₹${x.comm}</td><td class="p-3">${x.billStatus}</td></tr>`).join('');
+      commTable.innerHTML = (db.lrs || []).filter(x => x.type === 'hired').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.no}</td><td class="p-3">${x.truck}</td><td class="p-3">₹${x.total}</td><td class="p-3">₹${Number(x.hiredFreight || (x.weight*x.ownerRate) || 0).toFixed(0)}</td><td class="p-3 font-bold text-amber-600">₹${x.comm}</td><td class="p-3">${x.billStatus}</td></tr>`).join('');
 
       driverTable.innerHTML = (db.lrs || []).filter(x => x.type === 'own').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.no}</td><td class="p-3">${x.driver || '-'}</td><td class="p-3">₹${x.drvSal}</td><td class="p-3">₹${x.drvAdv}</td><td class="p-3">₹${x.drvDed}</td><td class="p-3 font-bold">₹${x.drvNet}</td><td class="p-3 whitespace-nowrap"><button onclick="editLR(${x.id}, true)" class="text-blue-600 text-xs font-bold hover:underline">Edit LR</button></td></tr>`).join('');
 

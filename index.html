@@ -126,7 +126,7 @@
           <img id="scan-preview-img" src="" alt="LR Scan Preview" class="w-40 h-28 object-cover rounded-lg border shadow-sm" />
           <div class="flex-1 min-w-[200px]">
             <p id="scan-status" class="text-sm font-semibold text-blue-700">Image attached. Ready to scan with Gemini AI.</p>
-            <p class="text-xs text-slate-500 mt-1">This compressed photo copy will be saved permanently with the LR entry.</p>
+            <p class="text-xs text-slate-500 mt-1">This compressed photo copy will be saved permanently in device storage (IndexedDB) with the LR entry.</p>
             <div class="flex gap-2 mt-3">
               <button type="button" onclick="runOCRScan()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">🔍 Free OCR Scan</button>
               <button type="button" onclick="runGeminiScan()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">✨ Auto-Fill with Gemini AI</button>
@@ -331,17 +331,18 @@
         <hr class="border-slate-200" />
         <div>
           <h2 class="text-lg font-bold text-slate-900 mb-2">Gemini AI Scanner Settings</h2>
-        <p class="text-xs text-slate-500 mb-4">Enter your Google AI Studio Gemini API Key to enable automatic invoice/LR scanning.</p>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Gemini API Key</label>
-            <input type="password" id="gemini-api-key" placeholder="AIzaSy..." class="w-full border rounded-lg px-3 py-2 text-sm" />
+          <p class="text-xs text-slate-500 mb-4">Enter your Google AI Studio Gemini API Key to enable automatic invoice/LR scanning.</p>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Gemini API Key</label>
+              <input type="password" id="gemini-api-key" placeholder="AIzaSy..." class="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div class="flex gap-2">
+              <button onclick="saveSettings()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Save API Key</button>
+              <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Backup JSON</button>
+            </div>
+            <p id="settings-msg" class="text-xs text-emerald-600 font-semibold"></p>
           </div>
-          <div class="flex gap-2">
-            <button onclick="saveSettings()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Save API Key</button>
-            <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Backup JSON</button>
-          </div>
-          <p id="settings-msg" class="text-xs text-emerald-600 font-semibold"></p>
         </div>
       </div>
     </section>
@@ -362,22 +363,69 @@
   <script>
     const STORAGE_KEY = 'samartha_transport_lrs_v2';
     const KEY_STORAGE = 'samartha_gemini_api_key';
+    const FB_URL_KEY = 'samartha_firebase_db_url';
+    const PHOTO_DB_NAME = 'samartha_lr_photos_db';
+    const PHOTO_STORE = 'photos';
     let currentAttachedImage = null;
+    let cloudPollTimer = null;
 
     const sampleData = [
       {
         id: '1', date: '2026-12-21', lrNo: '173', company: 'B.G. Shirke Construction Tech Pvt Ltd',
         from: 'Mundhwa, Pune', to: 'Khoni, Thane', weight: 28.5, truck: 'MH-12-PQ-4582',
         owner: 'Self (Samartha)', driver: 'Ramesh Shinde', freight: 19000, commission: 1500,
-        advance: 8000, driverSalary: 2500, billSettled: false, ownerSettled: false, driverSettled: false, scanImage: null
+        advance: 8000, driverSalary: 2500, billSettled: false, ownerSettled: false, driverSettled: false, hasPhoto: false
       },
       {
         id: '2', date: '2026-12-23', lrNo: '174', company: 'Siporex India Pvt Ltd',
         from: 'Mundhwa, Pune', to: 'Bhandarli, Navi Mumbai', weight: 30.0, truck: 'MH-14-GU-8821',
         owner: 'Rajesh Patil', driver: 'Suresh Jadhav', freight: 21500, commission: 1500,
-        advance: 10000, driverSalary: 2800, billSettled: false, ownerSettled: false, driverSettled: true, scanImage: null
+        advance: 10000, driverSalary: 2800, billSettled: false, ownerSettled: false, driverSettled: true, hasPhoto: false
       }
     ];
+
+    function openPhotoDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(PHOTO_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+            db.createObjectStore(PHOTO_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function savePhotoToDB(id, dataUrl) {
+      if (!dataUrl) return;
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).put(dataUrl, id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getPhotoFromDB(id) {
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, 'readonly');
+        const req = tx.objectStore(PHOTO_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deletePhotoFromDB(id) {
+      try {
+        const db = await openPhotoDB();
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).delete(id);
+      } catch (_) {}
+    }
 
     function getLRs() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -385,11 +433,13 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleData));
         return sampleData;
       }
-      return JSON.parse(raw);
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : sampleData;
+      } catch (_) {
+        return sampleData;
+      }
     }
-
-    const FB_URL_KEY = 'samartha_firebase_db_url';
-    let cloudPollTimer = null;
 
     function getFirebaseUrl() {
       return (localStorage.getItem(FB_URL_KEY) || '').trim().replace(/\/+$/, '');
@@ -418,6 +468,13 @@
       startCloudPolling();
     }
 
+    function sanitizeForCloud(data) {
+      return data.map(r => {
+        const { scanImage, ...rest } = r;
+        return { ...rest, hasPhoto: Boolean(r.hasPhoto || scanImage) };
+      });
+    }
+
     async function pushCloudLRs(data) {
       const base = getFirebaseUrl();
       if (!base) return;
@@ -425,7 +482,7 @@
         await fetch(`${base}/samartha_lrs.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          body: JSON.stringify(sanitizeForCloud(data))
         });
         setSyncBadge('Cloud Synced', true);
       } catch (_) {
@@ -445,13 +502,19 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const remote = await res.json();
         if (Array.isArray(remote)) {
+          const local = getLRs();
+          const localPhotoMap = new Map(local.filter(x => x.hasPhoto).map(x => [x.id, true]));
+          const merged = remote.map(r => ({
+            ...r,
+            hasPhoto: Boolean(r.hasPhoto || localPhotoMap.get(r.id))
+          }));
           const localRaw = localStorage.getItem(STORAGE_KEY);
-          if (localRaw !== JSON.stringify(remote)) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
+          if (localRaw !== JSON.stringify(merged)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
             renderAll();
           }
           setSyncBadge('Cloud Synced', true);
-          if (msg && showStatus) msg.textContent = `Synced ${remote.length} LRs from cloud.`;
+          if (msg && showStatus) msg.textContent = `Synced ${merged.length} LRs from cloud.`;
         } else if (remote === null && showStatus && msg) {
           msg.textContent = 'Cloud is empty. Pushing local LRs...';
           pushCloudLRs(getLRs());
@@ -470,9 +533,16 @@
     }
 
     function saveLRs(data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      pushCloudLRs(data);
+      const clean = sanitizeForCloud(data);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+      } catch (err) {
+        alert('Storage full! Export backup JSON and delete old settled LRs.');
+        return false;
+      }
+      pushCloudLRs(clean);
       renderAll();
+      return true;
     }
 
     function showTab(tabId) {
@@ -490,7 +560,6 @@
       renderAll();
     }
 
-    // Compress and store uploaded image
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -499,16 +568,16 @@
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const maxW = 1000;
+          const maxW = 700;
           let w = img.width, h = img.height;
           if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          currentAttachedImage = canvas.toDataURL('image/jpeg', 0.72);
+          currentAttachedImage = canvas.toDataURL('image/jpeg', 0.55);
           document.getElementById('scan-preview-img').src = currentAttachedImage;
           document.getElementById('scan-preview-container').classList.remove('hidden');
           document.getElementById('scan-status').className = 'text-sm font-semibold text-blue-700';
-          document.getElementById('scan-status').textContent = 'Photo attached. Click "Auto-Fill with Gemini AI" to scan.';
+          document.getElementById('scan-status').textContent = 'Photo attached. Click "Auto-Fill with Gemini AI" or "Free OCR Scan".';
         };
         img.src = e.target.result;
       };
@@ -526,7 +595,7 @@
       if (!currentAttachedImage) return;
       if (typeof Tesseract === 'undefined') {
         statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = '❌ OCR library could not load. Check internet connection or enter manually.';
+        statusEl.textContent = '❌ OCR library could not load. Enter details manually or save with photo.';
         return;
       }
       statusEl.className = 'text-sm font-semibold text-blue-700';
@@ -542,11 +611,10 @@
         const text = result?.data?.text || '';
         if (!text.trim()) {
           statusEl.className = 'text-sm font-semibold text-rose-600';
-          statusEl.textContent = '❌ OCR could not read text. Enter details manually.';
+          statusEl.textContent = '❌ OCR could not read text. Enter details manually (photo stays attached).';
           return;
         }
-        // Basic extraction helpers
-        const lrMatch = text.match(/(?:LR|INV|INVOICE|BILL|NO\.?)[\s:#-]*([A-Z0-9/-]{2,15})/i);
+        const lrMatch = text.match(/(?:LR|INV|INVOICE|BILL|NO\.?)\s*[:#-]*\s*([A-Z0-9\/-]{2,15})/i);
         if (lrMatch && !document.getElementById('f-lrno').value) {
           document.getElementById('f-lrno').value = lrMatch[1];
         }
@@ -558,7 +626,7 @@
         if (wtMatch) {
           document.getElementById('f-weight').value = wtMatch[1];
         }
-        const dateMatch = text.match(/\b(\d{2})[/-](\d{2})[/-](\d{4})\b/);
+        const dateMatch = text.match(/\b(\d{2})[\/-](\d{2})[\/-](\d{4})\b/);
         if (dateMatch) {
           document.getElementById('f-date').value = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
         }
@@ -566,7 +634,7 @@
         statusEl.textContent = '✅ OCR completed! Please verify/fill Company, From, To & Freight before saving.';
       } catch (err) {
         statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = `❌ OCR failed (${err.message || 'Error'}). Enter details manually.`;
+        statusEl.textContent = `❌ OCR failed (${err.message || 'Error'}). Enter details manually (photo stays attached).`;
       }
     }
 
@@ -575,7 +643,7 @@
       const statusEl = document.getElementById('scan-status');
       if (!apiKey) {
         statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = '⚠️ Please enter and save your Gemini API Key in Settings first.';
+        statusEl.textContent = '⚠️ Please enter and save your Gemini API Key in Settings first (or use Free OCR / Save with photo).';
         return;
       }
       if (!currentAttachedImage) return;
@@ -583,8 +651,8 @@
       statusEl.className = 'text-sm font-semibold text-blue-700';
       statusEl.textContent = 'Scanning invoice with Gemini AI...';
       const base64Data = currentAttachedImage.split(',')[1];
-      const prompt = 'Extract transport LR / tax invoice details and return ONLY valid JSON with keys: date (YYYY-MM-DD), lrNo, company, from, to, weight (number in MT), truck, freight (number).';
-      const models = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+      const prompt = 'Extract transport LR / tax invoice details and return ONLY JSON with keys: date (YYYY-MM-DD), lrNo, company, from, to, weight (number in MT), truck, freight (number).';
+      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
       let lastError = '';
 
       for (const model of models) {
@@ -598,7 +666,8 @@
                   { text: prompt },
                   { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
                 ]
-              }]
+              }],
+              generationConfig: { responseMimeType: 'application/json' }
             })
           });
           if (!res.ok) {
@@ -630,14 +699,27 @@
         }
       }
       statusEl.className = 'text-sm font-semibold text-rose-600';
-      statusEl.textContent = `❌ Scan failed (${lastError || 'Unknown error'}). Enter details manually.`;
+      statusEl.textContent = `❌ Scan failed (${lastError || 'Unknown error'}). Enter details manually — Save LR still keeps your photo.`;
     }
 
-    function saveLR(e) {
+    async function saveLR(e) {
       e.preventDefault();
+      const id = Date.now().toString();
+      const photoToSave = currentAttachedImage;
+      let hasPhoto = false;
+
+      if (photoToSave) {
+        try {
+          await savePhotoToDB(id, photoToSave);
+          hasPhoto = true;
+        } catch (_) {
+          hasPhoto = false;
+        }
+      }
+
       const lrs = getLRs();
       lrs.unshift({
-        id: Date.now().toString(),
+        id,
         date: document.getElementById('f-date').value,
         lrNo: document.getElementById('f-lrno').value.trim(),
         company: document.getElementById('f-company').value.trim(),
@@ -654,20 +736,25 @@
         billSettled: false,
         ownerSettled: false,
         driverSettled: false,
-        scanImage: currentAttachedImage
+        hasPhoto
       });
-      saveLRs(lrs);
+
+      const ok = saveLRs(lrs);
+      if (!ok) return;
       e.target.reset();
       clearScanPreview();
-      alert('LR Entry saved with scan copy!');
+      alert(hasPhoto ? 'LR Entry saved with photo copy!' : 'LR Entry saved!');
       showTab('dashboard');
     }
 
-    function viewScanCopy(id) {
+    async function viewScanCopy(id) {
       const lr = getLRs().find(x => x.id === id);
-      if (lr && lr.scanImage) {
-        document.getElementById('modal-img').src = lr.scanImage;
+      const photo = (await getPhotoFromDB(id)) || lr?.scanImage;
+      if (photo) {
+        document.getElementById('modal-img').src = photo;
         document.getElementById('img-modal').classList.remove('hidden');
+      } else {
+        alert('Photo copy is stored locally on the device where it was uploaded.');
       }
     }
     function closeImgModal() {
@@ -683,8 +770,9 @@
       }
     }
 
-    function deleteLR(id) {
+    async function deleteLR(id) {
       if (!confirm('Delete this LR record?')) return;
+      await deletePhotoFromDB(id);
       saveLRs(getLRs().filter(x => x.id !== id));
     }
 
@@ -711,7 +799,8 @@
         const txt = `${r.lrNo} ${r.company} ${r.truck} ${r.from} ${r.to} ${r.owner} ${r.driver}`.toLowerCase();
         return txt.includes(q);
       }).forEach(r => {
-        const copyBtn = r.scanImage
+        const hasPhoto = Boolean(r.hasPhoto || r.scanImage);
+        const copyBtn = hasPhoto
           ? `<button onclick="viewScanCopy('${r.id}')" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded font-semibold">View Copy</button>`
           : `<span class="text-xs text-slate-400">No Copy</span>`;
         tbody.innerHTML += `

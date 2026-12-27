@@ -17,8 +17,47 @@
     }
     .tab-btn.active { background-color: #f59e0b; color: #0f172a; font-weight: 700; }
   </style>
+  <style>
+    body.role-employee .owner-only { display: none !important; }
+    body.role-employee .hired-field { display: none !important; }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+  <!-- Role Login Overlay (Employee vs Owner PIN) -->
+  <div id="roleGate" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 text-center">
+      <div class="flex flex-col items-center">
+        <div class="w-14 h-14 rounded-xl bg-amber-500 text-slate-900 flex items-center justify-center font-black text-2xl shadow">SE</div>
+        <h1 class="font-bold text-xl text-slate-900 mt-3">Samartha Enterprises</h1>
+        <p class="text-xs text-slate-500">Handewadi, Pune • Transport Management</p>
+      </div>
+
+      <div id="roleChoices" class="space-y-3 pt-2">
+        <button onclick="enterEmployeeMode()" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow transition flex items-center justify-center gap-2">
+          <span>📝 Employee Login (LR Entry Only)</span>
+        </button>
+        <button onclick="showOwnerPinBox()" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl text-sm shadow transition flex items-center justify-center gap-2">
+          <span>🔒 Owner / Admin Login (PIN)</span>
+        </button>
+      </div>
+
+      <div id="ownerPinBox" class="hidden space-y-3 pt-2 text-left">
+        <label class="text-xs font-semibold text-slate-700 block">Enter 4-Digit Owner PIN</label>
+        <input type="password" id="ownerPinInput" inputmode="numeric" maxlength="6" placeholder="Default: 1234"
+          class="w-full p-3 border-2 border-slate-300 focus:border-amber-500 rounded-xl text-center text-lg font-bold tracking-widest outline-none"
+          onkeydown="if(event.key==='Enter') verifyOwnerPin()" />
+        <p id="pinError" class="text-xs font-semibold text-rose-600 hidden">Incorrect PIN. Try again.</p>
+        <div class="flex gap-2">
+          <button onclick="backToRoleChoices()" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-xl text-sm">Back</button>
+          <button onclick="verifyOwnerPin()" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-xl text-sm">Unlock App</button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-400">Same live Firebase cloud sync for both modes.</p>
+    </div>
+  </div>
+
 
   <div class="flex flex-col md:flex-row min-h-screen">
     <!-- Sidebar (Exact Layout from your uploaded file) -->
@@ -38,18 +77,19 @@
           </div>
         </div>
         <nav class="p-3 space-y-1">
-          <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn active w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Dashboard (P&amp;L)</button>
+          <button onclick="switchTab('dashboard')" id="btn-dashboard" class="owner-only tab-btn active w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Dashboard (P&amp;L)</button>
           <button onclick="switchTab('lr')" id="btn-lr" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">LR Entry &amp; Scan</button>
-          <button onclick="switchTab('commission')" id="btn-commission" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Commission Hisheb</button>
-          <button onclick="switchTab('drivers')" id="btn-drivers" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Driver Salary &amp; Trip</button>
-          <button onclick="switchTab('diesel')" id="btn-diesel" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Diesel Expenses</button>
-          <button onclick="switchTab('maintenance')" id="btn-maintenance" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Truck Expenses</button>
-          <button onclick="switchTab('backup')" id="btn-backup" class="tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Export &amp; Sync</button>
+          <button onclick="switchTab('commission')" id="btn-commission" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Commission Hisheb</button>
+          <button onclick="switchTab('drivers')" id="btn-drivers" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Driver Salary &amp; Trip</button>
+          <button onclick="switchTab('diesel')" id="btn-diesel" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Diesel Expenses</button>
+          <button onclick="switchTab('maintenance')" id="btn-maintenance" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Truck Expenses</button>
+          <button onclick="switchTab('backup')" id="btn-backup" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Export &amp; Sync</button>
         </nav>
       </div>
-      <div class="p-4 border-t border-slate-700 text-xs text-slate-400">
-        <p class="mb-2">Firebase Cloud + Offline Auto-Save</p>
-        <button onclick="window.print()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-medium transition">Print Current View</button>
+      <div class="p-4 border-t border-slate-700 text-xs text-slate-400 space-y-2">
+        <p id="activeRoleText" class="text-[11px] font-semibold text-amber-400">Mode: Owner / Admin</p>
+        <button onclick="window.print()" class="owner-only w-full py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-medium transition">Print Current View</button>
+        <button onclick="logoutRole()" class="w-full py-2 bg-rose-600/90 hover:bg-rose-600 text-white rounded-lg font-semibold transition">Switch User / Logout</button>
       </div>
     </aside>
 
@@ -128,30 +168,49 @@
             <div><label class="text-xs font-semibold">LR Number</label><input type="text" id="lrNo" required placeholder="e.g. SE-101" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Truck Number</label><input type="text" id="lrTruck" required placeholder="MH 12 XX 1234" class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
             <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="e.g. Dalmia / JSW" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div>
-              <label class="text-xs font-semibold">From - To Route</label>
-              <input type="text" id="lrRoute" list="savedRoutesList" required placeholder="e.g. Mundhwa - Khoni" class="w-full mt-1 p-2 border rounded-lg text-sm">
-              <datalist id="savedRoutesList">
-                <option value="Mundhwa, Pune - Shirdhon, Kalyan, Thane (421204) [Shirke Construction Tech. Unit/Plot 86, 95, 133]">
-                <option value="Mundhwa, Pune - Khoni Pagdyacha Pada, Kalyan, Thane [Shirke Construction Site]">
-                <option value="Mundhwa, Pune - Bhandarli / Gotheghar, Kalyan, Thane [Shirke Construction Site]">
-                <option value="Mundhwa, Pune - Vikhroli, Mumbai">
-                <option value="Mundhwa, Pune - CPWD Wadala, Mumbai">
-                <option value="Mundhwa, Pune - Rajapuri, Raigad">
-                <option value="Shirdhon, Kalyan, Thane (421204) - B.G. Shirke Unit/Plot 86, 95, 133">
-                <option value="Khoni Pagdyacha Pada, Kalyan, Thane - B.G. Shirke Site">
-                <option value="Bhandarli / Gotheghar, Kalyan, Thane - B.G. Shirke Site (Mon-Sat 8:30 AM - 7:00 PM)">
-                <option value="Pune (Handewadi / Mundhwa) - Mumbai">
-                <option value="Pune (Handewadi / Mundhwa) - Navi Mumbai">
-                <option value="Pune (Handewadi / Mundhwa) - Thane">
-                <option value="Pune (Handewadi / Mundhwa) - Raigad">
-                <option value="Pune (Handewadi / Mundhwa) - Patas, Pune [Shree Cement]">
-                <option value="Pune (Handewadi / Mundhwa) - Karnataka">
-              </datalist>
+            <div><label class="text-xs font-semibold">Consignor</label><input type="text" id="lrConsignor" placeholder="Consignor Name" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Consignee</label><input type="text" id="lrConsignee" placeholder="Consignee Name" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="sm:col-span-2 lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold">From Location</label>
+                <input type="text" id="lrFrom" list="fromLocationsList" required placeholder="e.g. Mundhwa, Pune" class="w-full mt-1 p-2 border rounded-lg text-sm">
+                <datalist id="fromLocationsList">
+                  <option value="Mundhwa">
+                  <option value="Handewadi">
+                  <option value="Pune">
+                  <option value="Patas">
+                  <option value="Chakan">
+                  <option value="Murbad">
+                </datalist>
+              </div>
+              <div>
+                <label class="text-xs font-semibold">To Destination / Site</label>
+                <input type="text" id="lrTo" list="toLocationsList" required placeholder="e.g. Shirdhon / Khoni" class="w-full mt-1 p-2 border rounded-lg text-sm">
+                <datalist id="toLocationsList">
+                  <option value="Vikroli">
+                  <option value="CPWD Wadala">
+                  <option value="Shirdhon">
+                  <option value="Bhandarli">
+                  <option value="Ghoteghar">
+                  <option value="Rajapuri">
+                  <option value="Khoni">
+                  <option value="Sion">
+                  <option value="Palghar">
+                  <option value="Goregaon">
+                  <option value="Kisan Nagar">
+                  <option value="Patas">
+                  <option value="Pune">
+                  <option value="Mumbai">
+                  <option value="Navi Mumbai">
+                  <option value="Thane">
+                  <option value="Raigad">
+                  <option value="Karnataka">
+                </datalist>
+              </div>
             </div>
             <div><label class="text-xs font-semibold">Weight (MT)</label><input type="number" step="0.01" id="lrWeight" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div><label class="text-xs font-semibold">Party Rate / MT (₹)</label><input type="number" step="0.01" id="lrRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div><label class="text-xs font-semibold">Short Weight (₹)</label><input type="number" step="0.01" id="lrShort" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="owner-only"><label class="text-xs font-semibold">Party Rate / MT (₹)</label><input type="number" step="0.01" id="lrRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="owner-only"><label class="text-xs font-semibold">Short Weight (₹)</label><input type="number" step="0.01" id="lrShort" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t">
@@ -164,10 +223,10 @@
             </div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Commission Earned (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border rounded-lg text-sm font-bold text-amber-700"></div>
-            <div><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" id="lrTotal" readonly class="w-full mt-1 p-2 bg-emerald-50 border rounded-lg text-sm font-bold text-emerald-700"></div>
+            <div class="owner-only"><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" id="lrTotal" readonly class="w-full mt-1 p-2 bg-emerald-50 border rounded-lg text-sm font-bold text-emerald-700"></div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t">
+          <div class="owner-only grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t">
             <div><label class="text-xs font-semibold">Company Bill No.</label><input type="text" id="lrBillNo" placeholder="e.g. 175" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Bill Date</label><input type="date" id="lrBillDate" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div>
@@ -180,7 +239,7 @@
             </div>
           </div>
 
-          <div id="driverBox" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t bg-slate-50 p-3 rounded-lg">
+          <div id="driverBox" class="owner-only grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t bg-slate-50 p-3 rounded-lg">
             <div><label class="text-xs font-semibold">Driver Name</label><input type="text" id="lrDriver" placeholder="Driver Name" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Trip Salary/Bhatta (₹)</label><input type="number" id="lrDrvSal" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Advance Taken (₹)</label><input type="number" id="lrDrvAdv" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
@@ -197,7 +256,7 @@
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-900 text-white text-xs">
-              <tr><th class="p-3">Date</th><th class="p-3">LR No</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3">MT</th><th class="p-3">Total ₹</th><th class="p-3">Copy</th><th class="p-3">Bill Status</th><th class="p-3">Action</th></tr>
+              <tr><th class="p-3">Date</th><th class="p-3">LR No</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3 border-l border-slate-700">Consignor</th><th class="p-3 border-l border-slate-700">Consignee</th><th class="p-3 border-l border-slate-700">From</th><th class="p-3 border-l border-slate-700">To</th><th class="p-3 border-l border-slate-700">MT</th><th class="p-3 owner-only">Total ₹</th><th class="p-3">Copy</th><th class="p-3 owner-only">Bill Status</th><th class="p-3">Action</th></tr>
             </thead>
             <tbody id="lrTable" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -273,6 +332,16 @@
       <!-- Backup, Sync & Gemini AI Scanner Key -->
       <section id="tab-backup" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Export, Cloud Sync &amp; AI Scanner Settings</h2>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800">Owner / Admin Login PIN</h3>
+          <p class="text-xs text-slate-500">Default PIN is <b>1234</b>. Change it here to keep Employee mode strictly separate.</p>
+          <div class="flex flex-wrap gap-2">
+            <input type="password" id="newOwnerPin" inputmode="numeric" maxlength="6" placeholder="New 4-6 digit PIN" class="flex-1 min-w-[180px] p-2 border rounded-lg text-sm" />
+            <button type="button" onclick="saveOwnerPin()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-lg text-sm font-semibold">Update PIN</button>
+          </div>
+          <p id="pinSaveMsg" class="text-xs font-semibold text-emerald-700"></p>
+        </div>
 
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
           <h3 class="font-bold text-slate-800">Gemini AI Scanner Key</h3>
@@ -558,7 +627,11 @@
             if (parsed.lrNo) document.getElementById('lrNo').value = parsed.lrNo;
             if (parsed.truck) document.getElementById('lrTruck').value = parsed.truck;
             if (parsed.party) document.getElementById('lrParty').value = parsed.party;
-            if (parsed.route) document.getElementById('lrRoute').value = parsed.route;
+            if (parsed.route) {
+              const pParts = parsed.route.split(' - ');
+              document.getElementById('lrFrom').value = pParts[0] || '';
+              document.getElementById('lrTo').value = pParts.slice(1).join(' - ') || '';
+            }
             if (parsed.weight) document.getElementById('lrWeight').value = parsed.weight;
             if (parsed.rate) document.getElementById('lrRate').value = parsed.rate;
             calcLR();
@@ -598,7 +671,19 @@
       lrNo.value = lr.no || '';
       lrTruck.value = lr.truck || '';
       lrParty.value = lr.party || '';
-      lrRoute.value = lr.route || '';
+      lrConsignor.value = lr.consignor || '';
+      lrConsignee.value = lr.consignee || '';
+      if (lr.from || lr.to) {
+        lrFrom.value = lr.from || '';
+        lrTo.value = lr.to || '';
+      } else if (lr.route) {
+        const parts = lr.route.split(' - ');
+        lrFrom.value = parts[0] || '';
+        lrTo.value = parts.slice(1).join(' - ') || '';
+      } else {
+        lrFrom.value = '';
+        lrTo.value = '';
+      }
       lrWeight.value = lr.weight || 0;
       lrRate.value = lr.rate || 0;
       lrShort.value = lr.short || 0;
@@ -702,8 +787,8 @@
 
       const record = {
         id,
-        date: lrDate.value, no: lrNo.value, truck: lrTruck.value, party: lrParty.value,
-        route: lrRoute.value, weight: +lrWeight.value, rate: +lrRate.value, short: +lrShort.value,
+        date: lrDate.value, no: lrNo.value, truck: lrTruck.value, party: lrParty.value, consignor: lrConsignor.value, consignee: lrConsignee.value,
+        from: lrFrom.value, to: lrTo.value, route: `${lrFrom.value} - ${lrTo.value}`, weight: +lrWeight.value, rate: +lrRate.value, short: +lrShort.value,
         type: lrType.value, ownerRate: +lrOwnerRate.value, comm: +lrComm.value, total: +lrTotal.value,
         billNo: lrBillNo.value, billDate: lrBillDate.value, billStatus: lrBillStatus.value,
         driver: lrDriver.value, drvSal: +lrDrvSal.value, drvAdv: +lrDrvAdv.value, drvDed: +lrDrvDed.value, drvNet: +lrDrvNet.value,
@@ -760,7 +845,12 @@
       document.getElementById('stat-commission').innerText = '₹' + comm.toLocaleString('en-IN');
       document.getElementById('stat-profit').innerText = '₹' + (income - totalExp).toLocaleString('en-IN');
 
-      lrTable.innerHTML = (db.lrs || []).map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.no}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3">${x.weight}</td><td class="p-3 font-bold">₹${x.total}</td><td class="p-3">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '<span class="text-xs text-slate-400">-</span>'}</td><td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.billStatus}</span></td><td class="p-3 space-x-2 whitespace-nowrap"><button onclick="editLR(${x.id}, false)" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`).join('');
+      lrTable.innerHTML = (db.lrs || []).map(x => {
+        const parts = (x.route || '').split(' - ');
+        const fromVal = x.from || parts[0] || '-';
+        const toVal = x.to || parts.slice(1).join(' - ') || '-';
+        return `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.no}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${x.consignor || '-'}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${x.consignee || '-'}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${fromVal}</td><td class="p-3 border-l border-slate-200 whitespace-nowrap">${toVal}</td><td class="p-3 border-l border-slate-200">${x.weight}</td><td class="p-3 font-bold owner-only">₹${x.total}</td><td class="p-3">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '<span class="text-xs text-slate-400">-</span>'}</td><td class="p-3 owner-only"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.billStatus}</span></td><td class="p-3 space-x-2 whitespace-nowrap"><button onclick="editLR(${x.id}, false)" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="owner-only text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`;
+      }).join('');
 
       commTable.innerHTML = (db.lrs || []).filter(x => x.type === 'hired').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.no}</td><td class="p-3">${x.truck}</td><td class="p-3">₹${x.total}</td><td class="p-3">₹${(x.weight*x.ownerRate).toFixed(0)}</td><td class="p-3 font-bold text-amber-600">₹${x.comm}</td><td class="p-3">${x.billStatus}</td></tr>`).join('');
 
@@ -804,8 +894,8 @@
     }
 
     function exportCSV() {
-      let csv = 'Date,LR No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n';
-      (window.db.lrs || []).forEach(x => csv += `${x.date},${x.no},${x.truck},${x.party},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}\n`);
+      let csv = 'Date,LR No,Truck,Party,Consignor,Consignee,Route,Weight(MT),Rate,Total,BillNo,Status\n';
+      (window.db.lrs || []).forEach(x => csv += `${x.date},${x.no},${x.truck},${x.party},${x.consignor || ''},${x.consignee || ''},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}\n`);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
       a.download = 'Samartha_LR_Report.csv';
@@ -813,6 +903,75 @@
     }
 
     document.getElementById('geminiApiKey').value = localStorage.getItem(KEY_STORAGE) || '';
+    
+    const PIN_STORAGE = 'samartha_owner_pin';
+    const ROLE_STORAGE = 'samartha_active_role';
+
+    function getOwnerPin() {
+      return (localStorage.getItem(PIN_STORAGE) || '1234').trim();
+    }
+    function saveOwnerPin() {
+      const np = (document.getElementById('newOwnerPin').value || '').trim();
+      const msg = document.getElementById('pinSaveMsg');
+      if (np.length < 4) {
+        msg.className = 'text-xs font-semibold text-rose-600';
+        msg.innerText = 'Please enter at least 4 digits.';
+        return;
+      }
+      localStorage.setItem(PIN_STORAGE, np);
+      document.getElementById('newOwnerPin').value = '';
+      msg.className = 'text-xs font-semibold text-emerald-700';
+      msg.innerText = '✓ Owner PIN updated!';
+    }
+    function showOwnerPinBox() {
+      document.getElementById('roleChoices').classList.add('hidden');
+      document.getElementById('ownerPinBox').classList.remove('hidden');
+      document.getElementById('pinError').classList.add('hidden');
+      document.getElementById('ownerPinInput').value = '';
+      document.getElementById('ownerPinInput').focus();
+    }
+    function backToRoleChoices() {
+      document.getElementById('ownerPinBox').classList.add('hidden');
+      document.getElementById('roleChoices').classList.remove('hidden');
+    }
+    function verifyOwnerPin() {
+      const entered = (document.getElementById('ownerPinInput').value || '').trim();
+      if (entered === getOwnerPin()) {
+        sessionStorage.setItem(ROLE_STORAGE, 'owner');
+        applyRole('owner');
+      } else {
+        document.getElementById('pinError').classList.remove('hidden');
+      }
+    }
+    function enterEmployeeMode() {
+      sessionStorage.setItem(ROLE_STORAGE, 'employee');
+      applyRole('employee');
+    }
+    function logoutRole() {
+      sessionStorage.removeItem(ROLE_STORAGE);
+      document.body.classList.remove('role-employee');
+      document.getElementById('roleGate').classList.remove('hidden');
+      backToRoleChoices();
+    }
+    function applyRole(role) {
+      document.getElementById('roleGate').classList.add('hidden');
+      if (role === 'employee') {
+        document.body.classList.add('role-employee');
+        document.getElementById('activeRoleText').innerText = 'Mode: Employee (LR Entry)';
+        switchTab('lr');
+      } else {
+        document.body.classList.remove('role-employee');
+        document.getElementById('activeRoleText').innerText = 'Mode: Owner / Admin';
+        switchTab('dashboard');
+      }
+    }
+
+    // Check existing session on load
+    const savedRole = sessionStorage.getItem(ROLE_STORAGE);
+    if (savedRole === 'owner' || savedRole === 'employee') {
+      applyRole(savedRole);
+    }
+
     if (window.renderAll) window.renderAll();
   </script>
 </body>

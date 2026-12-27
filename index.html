@@ -1896,10 +1896,11 @@
   <!-- Company Bill / Tax Invoice & Receiving Copy Generator Modal -->
   <div id="companyBillModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print" onclick="closeCompanyBillModal()">
     <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full my-auto overflow-hidden" onclick="event.stopPropagation()">
-      <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Modal Toolbar (Hidden in Print) -->
+      <div class="bg-slate-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="font-bold text-base">Company Billing &amp; Receiving Copy Generator</h3>
-          <p class="text-[11px] text-slate-300">Single-page A4 print/PDF ready • SAMARTH ENTERPRISES</p>
+          <p class="text-[11px] text-slate-300">Exact PDF Format • Single-page A4 • SAMARTH ENTERPRISES</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="printCompanyBillSheet()" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg text-xs font-bold">Print / Save PDF</button>
@@ -1907,29 +1908,30 @@
         </div>
       </div>
 
-      <div class="p-4 bg-slate-50 border-b grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+      <!-- Controls (Hidden in Print) -->
+      <div class="p-3 bg-slate-50 border-b grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 text-xs">
         <div>
           <label class="font-semibold text-slate-600">Document Format</label>
-          <select id="invDocMode" onchange="refreshBillPreview()" class="w-full mt-1 p-2 border rounded-lg bg-white font-semibold">
-            <option value="invoice">Tax Invoice (SE Format)</option>
-            <option value="receiving">Receiving Copy (Acknowledgement)</option>
+          <select id="invDocMode" onchange="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white font-semibold">
+            <option value="invoice">Tax Invoice (SE-172 Exact)</option>
+            <option value="receiving">Receiving Copy (No. 160 Exact)</option>
           </select>
         </div>
         <div>
           <label class="font-semibold text-slate-600">Bill To (Company)</label>
-          <input type="text" id="invCompanyName" oninput="refreshBillPreview()" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <input type="text" id="invCompanyName" oninput="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
         <div>
           <label class="font-semibold text-slate-600">Bill / Invoice No.</label>
-          <input type="text" id="invBillNo" oninput="refreshBillPreview()" placeholder="e.g. SE/172 or 160" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <input type="text" id="invBillNo" oninput="refreshBillPreview()" placeholder="SE/172 or 160" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
         <div>
           <label class="font-semibold text-slate-600">Bill Date</label>
-          <input type="date" id="invBillDate" onchange="refreshBillPreview()" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <input type="date" id="invBillDate" onchange="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
         <div>
           <label class="font-semibold text-slate-600">GST Mode</label>
-          <select id="invGstRate" onchange="refreshBillPreview()" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <select id="invGstRate" onchange="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white">
             <option value="18" selected>18% FCM (9% CGST + 9% SGST)</option>
             <option value="0">0% (RCM / Exempt)</option>
             <option value="5">5% GST</option>
@@ -1938,211 +1940,285 @@
         </div>
         <div>
           <label class="font-semibold text-slate-600">Buyer GSTIN</label>
-          <input type="text" id="invBuyerGstin" oninput="refreshBillPreview()" value="27AAACB7293D1ZQ" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <input type="text" id="invBuyerGstin" oninput="refreshBillPreview()" value="27AAACB7293D1ZQ" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
         <div class="sm:col-span-2">
           <label class="font-semibold text-slate-600">Buyer Address</label>
-          <input type="text" id="invBuyerAddr" oninput="refreshBillPreview()" value="72-76 INDUSTRIAL ESTATE MUNDHWA, PUNE - 411036" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <input type="text" id="invBuyerAddr" oninput="refreshBillPreview()" value="72-76 INDUSTRIAL ESTATE MUNDHWA, PUNE - 411036" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
         <div class="sm:col-span-2">
           <label class="font-semibold text-slate-600">Consignee (Ship To)</label>
-          <input type="text" id="invConsignee" oninput="refreshBillPreview()" value="BG SHIRKE CONST. TECH. PVT. LTD. - 1499, 1499 MHADA - KHADB GOTEGHAR S NO-157/1 PH-II-421601" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <input type="text" id="invConsignee" oninput="refreshBillPreview()" value="BG SHIRKE CONST. TECH. PVT. LTD. - 1499, 1499 MHADA - KHADB GOTHEGHAR S NO-157/1 PH-II-421601" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
         <div>
           <label class="font-semibold text-slate-600">Goods Description</label>
-          <input type="text" id="invGoodsDesc" oninput="refreshBillPreview()" value="FLY ASH BLOCK" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <input type="text" id="invGoodsDesc" oninput="refreshBillPreview()" value="FLY ASH BLOCK" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
         <div>
-          <label class="font-semibold text-slate-600">Packages / Ref (Rec. Copy)</label>
-          <input type="text" id="invPackages" oninput="refreshBillPreview()" value="880" class="w-full mt-1 p-2 border rounded-lg bg-white">
+          <label class="font-semibold text-slate-600">Packages (Rec. Copy)</label>
+          <input type="text" id="invPackages" oninput="refreshBillPreview()" value="880" class="w-full mt-1 p-1.5 border rounded bg-white">
         </div>
       </div>
 
-      <div id="companyBillSheet" class="p-6 bg-white text-slate-900 text-xs space-y-3">
-        <!-- Header (Shared SE-172 / Rec Copy style) -->
-        <div class="border-b-2 border-slate-900 pb-2.5 flex flex-wrap justify-between items-start gap-2">
-          <div>
-            <h2 class="text-xl font-black tracking-tight text-slate-900">SAMARTH ENTERPRISES</h2>
-            <p id="sheetSubRole" class="text-[10px] font-bold uppercase tracking-wide text-slate-700">TRANSPORT CONTRACTOR &amp; COMMISSION AGENT</p>
-            <p class="text-[10px] text-slate-600">Mantarwadi Katraj Bypass Road, Near Handewadi Chowk, Sr. No. 18/4, Handewadi, Tal - Haveli, Dist - Pune, Pincode - 412308</p>
-            <p class="text-[10px] text-slate-600">Mobile: +91 7741043472/9225522772 | E-mail: samarthenterprises2772@gmail.com</p>
-          </div>
-          <div class="text-right">
-            <span id="sheetDocBadge" class="inline-block px-2.5 py-0.5 bg-slate-900 text-amber-400 font-extrabold text-[11px] uppercase rounded">TAX INVOICE</span>
-            <p class="text-[11px] text-slate-800 mt-1">Invoice / Bill No: <b id="sheetBillNo">-</b></p>
-            <p class="text-[11px] text-slate-800">Date: <b id="sheetBillDate">-</b></p>
-            <p class="text-[10px] text-slate-600">GSTIN: <b>27BUIPG8722J1ZB</b> | PAN: <b>BUIPG8722J</b></p>
-          </div>
-        </div>
+      <!-- Printable A4 Area -->
+      <div id="companyBillSheet" class="p-6 bg-white text-black text-[11px] font-sans">
 
-        <!-- MODE A: TAX INVOICE (SE-172 Layout) -->
+        <!-- ============================================================
+             MODE A: EXACT TAX INVOICE (SE-172 Format)
+             ============================================================ -->
         <div id="taxInvoiceView" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 border border-slate-300 rounded-lg p-3 bg-slate-50/60">
-            <div>
-              <p class="text-[10px] font-bold uppercase text-slate-500">Bill To (Buyer)</p>
-              <p id="sheetCompany" class="text-sm font-bold text-slate-900">-</p>
-              <p id="sheetBuyerAddr" class="text-[10px] text-slate-700 mt-0.5">-</p>
-              <p class="text-[10px] text-slate-700 mt-0.5">GSTIN/UIN: <b id="sheetBuyerGstin">-</b> | State: Maharashtra (Code: 27)</p>
+          <!-- Top Header -->
+          <div class="flex justify-between items-start border-b-2 border-black pb-2">
+            <div class="w-2/3 pr-2">
+              <h1 class="text-[22px] font-bold leading-tight tracking-tight text-black">SAMARTH ENTERPRISES</h1>
+              <p class="text-[10px] font-bold uppercase text-black mt-0.5">TRANSPORT CONTRACTOR &amp; COMMISSION AGENT</p>
+              <p class="text-[9.5px] text-black leading-snug mt-0.5">Mantarwadi Katraj Bypass Road, Near Handewadi Chowk, Sr. No. 18/4, Handewadi, Tal - Haveli, Dist - Pune, Pincode - 412308</p>
+              <p class="text-[9.5px] text-black mt-0.5">Mobile: +91 7741043472/9225522772 | E-mail: samarthenterprises2772@gmail.com</p>
+              <p class="text-[9.5px] font-semibold text-black mt-0.5">GSTIN: 27BUIPG8722J1ZB | PAN: BUIPG8722J</p>
             </div>
-            <div>
-              <p class="text-[10px] font-bold uppercase text-slate-500">Consignee (Ship To)</p>
-              <p id="sheetConsignee" class="text-[11px] font-semibold text-slate-900">-</p>
-              <p class="text-[10px] text-slate-700 mt-1">Place of Supply: Maharashtra (27) • Mode: Road</p>
-              <p id="sheetSummary" class="text-[10px] font-semibold text-slate-700 mt-0.5">0 LRs • 0.00 MT</p>
+            <div class="w-1/3 text-right">
+              <h2 class="text-[16px] font-bold uppercase text-black tracking-wide">TAX INVOICE</h2>
+              <p class="text-[11px] text-black mt-1">Invoice No: <b id="sheetBillNo">SE/172</b></p>
+              <p class="text-[11px] text-black mt-0.5">Date: <b id="sheetBillDate">21-12-2026</b></p>
             </div>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse border border-slate-400 text-[11px]">
-              <thead class="bg-slate-900 text-white">
+          <!-- Buyer & Consignee Boxes -->
+          <div class="grid grid-cols-2 border border-black text-[10px]">
+            <div class="p-2 border-r border-black">
+              <p class="font-bold uppercase text-black border-b border-black pb-0.5 mb-1">BILL TO (BUYER)</p>
+              <p id="sheetCompany" class="font-bold text-black uppercase">B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD</p>
+              <p id="sheetBuyerAddr" class="text-black mt-0.5">72-76 INDUSTRIAL ESTATE MUNDHWA, PUNE - 411036</p>
+              <p class="text-black mt-1">GSTIN/UIN: <span id="sheetBuyerGstin">27AAACB7293D1ZQ</span></p>
+              <p class="text-black">State Name: Maharashtra, Code: 27</p>
+            </div>
+            <div class="p-2">
+              <p class="font-bold uppercase text-black border-b border-black pb-0.5 mb-1">CONSIGNEE (SHIP TO)</p>
+              <p id="sheetConsignee" class="font-semibold text-black">BG SHIRKE CONST. TECH. PVT. LTD. - 1499<br>1499 MHADA - KHADB GOTHEGHAR S NO-157/1 PH-II-421601</p>
+              <p class="text-black mt-1">GSTIN/UIN: <span id="sheetConsigneeGstin">27AAACB7293D1ZQ</span></p>
+              <p class="text-black">State Name: Maharashtra, Code: 27</p>
+            </div>
+          </div>
+
+          <!-- Supply Info Line -->
+          <div class="flex justify-between text-[10px] border-b border-black pb-1">
+            <span>Place of Supply: Maharashtra</span>
+            <span>State Name: Maharashtra (Code: 27)</span>
+            <span>Transport Mode: Road</span>
+          </div>
+
+          <!-- Main Items Table (Exact 8 columns from SE-172) -->
+          <table class="w-full border-collapse border border-black text-[10px]">
+            <thead>
+              <tr class="bg-gray-100 text-black font-bold">
+                <th class="border border-black p-1.5 text-left whitespace-nowrap">Date</th>
+                <th class="border border-black p-1.5 text-left">DESCRIPTION OF GOODS</th>
+                <th class="border border-black p-1.5 text-left whitespace-nowrap">Invoice No.</th>
+                <th class="border border-black p-1.5 text-left whitespace-nowrap">Vehicle No.</th>
+                <th class="border border-black p-1.5 text-left">From</th>
+                <th class="border border-black p-1.5 text-left">To</th>
+                <th class="border border-black p-1.5 text-right whitespace-nowrap">Freight (₹)</th>
+                <th class="border border-black p-1.5 text-right whitespace-nowrap">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="sheetRows"></tbody>
+          </table>
+
+          <!-- Totals Table (Right Aligned) -->
+          <div class="flex justify-end">
+            <table class="w-72 border-collapse border border-black text-[10.5px]">
+              <tbody>
                 <tr>
-                  <th class="border border-slate-400 p-1.5">Date</th>
-                  <th class="border border-slate-400 p-1.5">Description of Goods</th>
-                  <th class="border border-slate-400 p-1.5">Invoice No.</th>
-                  <th class="border border-slate-400 p-1.5">Vehicle No.</th>
-                  <th class="border border-slate-400 p-1.5">From</th>
-                  <th class="border border-slate-400 p-1.5">To</th>
-                  <th class="border border-slate-400 p-1.5 text-right">Freight (₹)</th>
-                  <th class="border border-slate-400 p-1.5 text-right">Amount (₹)</th>
+                  <td class="border border-black p-1.5">Sub Total (Taxable Value)</td>
+                  <td id="sheetSubtotal" class="border border-black p-1.5 text-right font-semibold">₹0.00</td>
                 </tr>
-              </thead>
-              <tbody id="sheetRows"></tbody>
+                <tr>
+                  <td class="border border-black p-1.5">CGST @<span id="sheetCgstPct">9</span>%</td>
+                  <td id="sheetCgstAmt" class="border border-black p-1.5 text-right font-semibold">₹0.00</td>
+                </tr>
+                <tr>
+                  <td class="border border-black p-1.5">SGST @ <span id="sheetSgstPct">9</span>%</td>
+                  <td id="sheetSgstAmt" class="border border-black p-1.5 text-right font-semibold">₹0.00</td>
+                </tr>
+                <tr class="bg-gray-100 font-bold text-[11px]">
+                  <td class="border border-black p-1.5">Grand Total</td>
+                  <td id="sheetGrandTotal" class="border border-black p-1.5 text-right">0.00</td>
+                </tr>
+              </tbody>
             </table>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
-            <div class="md:col-span-7 border border-slate-300 rounded-lg p-2.5 space-y-1 text-[10px]">
-              <p id="sheetWords" class="font-bold text-slate-900 text-[11px]">Amount in Words: INR Zero Only.</p>
-              <div class="pt-1 border-t border-slate-200">
-                <p class="font-bold text-slate-800 uppercase">Bank Details</p>
-                <p>Bank Name: <b>Sant Sopankaka Sahakari Bank LTD</b> • A/c No: <b>019002100000046</b></p>
-                <p>IFSC Code: <b>SANT000002</b> • PAN: <b>BUIPG8722J</b> • GSTIN: <b>27BUIPG8722J1ZB</b></p>
-              </div>
-              <div class="pt-1 border-t border-slate-200 text-slate-600">
-                <p class="font-bold text-slate-800">DECLARATION</p>
-                <p id="sheetDeclaration">WE ARE UNDER FORWARD CHARGE MECHANISM (FCM). GST @ 18% (CGST 9% + SGST 9%) is charged on this invoice and Reverse Charge Mechanism (RCM) does not apply. We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.</p>
-              </div>
+          <!-- Amount in Words -->
+          <div class="border border-black p-1.5 text-[10.5px] font-bold">
+            <span id="sheetWords">Amount in Words: INR Zero Only.</span>
+          </div>
+
+          <!-- Bank Details & Signatory -->
+          <div class="grid grid-cols-2 border border-black text-[10px]">
+            <div class="p-2 border-r border-black space-y-0.5">
+              <p class="font-bold uppercase underline mb-1">BANK DETAILS</p>
+              <p>Bank Name: Sant Sopankaka Sahakari Bank LTD</p>
+              <p>A/c No: 019002100000046</p>
+              <p>IFSC Code: SANT000002</p>
+              <p>PAN NO: BUIPG8722J</p>
+              <p>GSTIN: 27BUIPG8722J1ZB</p>
             </div>
-            <div class="md:col-span-5 flex flex-col justify-between border border-slate-400 rounded-lg overflow-hidden text-[11px]">
-              <div>
-                <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                  <span>Sub Total (Taxable Value)</span>
-                  <span id="sheetSubtotal" class="font-semibold">₹0.00</span>
-                </div>
-                <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                  <span>CGST @<span id="sheetCgstPct">9</span>%</span>
-                  <span id="sheetCgstAmt" class="font-semibold">₹0.00</span>
-                </div>
-                <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                  <span>SGST @<span id="sheetSgstPct">9</span>%</span>
-                  <span id="sheetSgstAmt" class="font-semibold">₹0.00</span>
-                </div>
-                <div class="flex justify-between px-3 py-2 bg-slate-900 text-white font-bold text-xs">
-                  <span>Grand Total</span>
-                  <span id="sheetGrandTotal">₹0.00</span>
-                </div>
-              </div>
-              <div class="px-3 py-3 text-right bg-slate-50 border-t border-slate-300">
-                <p class="font-bold text-slate-900">For SAMARTH ENTERPRISES</p>
-                <p class="text-[10px] text-slate-500 mt-5">Authorized Signatory</p>
-              </div>
+            <div class="p-2 flex flex-col justify-between text-right">
+              <p class="font-bold text-black">For SAMARTH ENTERPRISES</p>
+              <p class="text-black mt-10 font-semibold">Authorized Signatory</p>
             </div>
+          </div>
+
+          <!-- Declaration Box -->
+          <div class="border border-black p-2 text-[9.5px] leading-snug">
+            <p class="font-bold uppercase mb-0.5">DECLARATION</p>
+            <p id="sheetDeclaration">WE ARE UNDER FORWARD CHARGE MECHANISM (FCM). GST @ 18% (CGST 9% + SGST 9%) is charged on this invoice and Reverse Charge Mechanism (RCM) does not apply.<br>We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.</p>
+          </div>
+
+          <!-- Footer -->
+          <div class="flex justify-between text-[9px] text-gray-600 pt-1 border-t border-gray-300">
+            <span>Samarth Enterprises Tax Invoice</span>
+            <span>Page 1 of 1</span>
           </div>
         </div>
 
-        <!-- MODE B: BILL RECEIVING COPY / ACKNOWLEDGEMENT (Bill No. 160 Layout) -->
+        <!-- ============================================================
+             MODE B: EXACT BILL RECEIVING COPY / ACKNOWLEDGEMENT (Bill No. 160 Format)
+             ============================================================ -->
         <div id="receivingCopyView" class="hidden space-y-3">
-          <div class="flex flex-wrap items-center justify-between bg-amber-50 border border-amber-300 px-3 py-1.5 rounded">
-            <span class="font-extrabold text-slate-900 text-xs uppercase">BILL RECEIVING COPY / ACKNOWLEDGEMENT</span>
-            <span class="text-[10px] font-bold text-slate-700 uppercase">OFFICE / DUPLICATE COPY</span>
+          <!-- Header -->
+          <div class="text-center border-b-2 border-black pb-2">
+            <h1 class="text-[22px] font-bold leading-tight text-black">SAMARTH ENTERPRISES</h1>
+            <p class="text-[10px] text-black mt-0.5">Mantarwadi Katraj Bypass Road, Near Handewadi Chowk, Sr.No. 18/4, Handewadi, Tal - Haveli, Dist-Pune, Pincode - 412308.</p>
+            <p class="text-[10px] text-black">Mobile: +91 7741043472/9225522772 | E-mail: samarthenterprises2772@gmail.com</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
-            <table class="w-full border-collapse border border-slate-400">
-              <tbody>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50 w-36">Bill No.</td><td id="recBillNo" class="border border-slate-300 p-1.5 font-bold">-</td></tr>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50">Bill Date</td><td id="recBillDate" class="border border-slate-300 p-1.5">-</td></tr>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50">Invoice Ref.</td><td id="recInvRefs" class="border border-slate-300 p-1.5">-</td></tr>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50">Supplier PAN</td><td class="border border-slate-300 p-1.5">BUIPG8722J</td></tr>
-              </tbody>
-            </table>
-            <table class="w-full border-collapse border border-slate-400">
-              <tbody>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50 w-36">Billed To</td><td id="recBilledTo" class="border border-slate-300 p-1.5 font-bold">-</td></tr>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50">Buyer GSTIN / UIN</td><td id="recBuyerGstin" class="border border-slate-300 p-1.5">-</td></tr>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50">Consignee</td><td id="recConsignee" class="border border-slate-300 p-1.5">-</td></tr>
-                <tr><td class="border border-slate-300 p-1.5 font-semibold bg-slate-50">Supplier GST No.</td><td class="border border-slate-300 p-1.5">27BUIPG8722J1ZB</td></tr>
-              </tbody>
-            </table>
+          <!-- Title Bar -->
+          <div class="flex justify-between items-center border border-black bg-gray-100 px-2.5 py-1.5 text-[11px] font-bold uppercase">
+            <span>BILL RECEIVING COPY / ACKNOWLEDGEMENT</span>
+            <span>OFFICE/DUPLICATE COPY</span>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse border border-slate-400 text-[11px]">
-              <thead class="bg-slate-900 text-white">
+          <!-- Bill Reference & Party Details Table (Exact 4-column table) -->
+          <table class="w-full border-collapse border border-black text-[10px]">
+            <thead>
+              <tr class="bg-gray-100 font-bold text-black">
+                <th class="border border-black p-1.5 text-left w-28">Bill Reference</th>
+                <th class="border border-black p-1.5 text-left w-36">Details</th>
+                <th class="border border-black p-1.5 text-left w-32">Party &amp; Tax Details</th>
+                <th class="border border-black p-1.5 text-left">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="border border-black p-1.5 font-semibold">Bill No.</td>
+                <td id="recBillNo" class="border border-black p-1.5 font-bold">160</td>
+                <td class="border border-black p-1.5 font-semibold">Billed To</td>
+                <td id="recBilledTo" class="border border-black p-1.5">B.G. SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD, 73-76 INDUSTRIAL ESTATE MUNDHWA PUNE</td>
+              </tr>
+              <tr>
+                <td class="border border-black p-1.5 font-semibold">Bill Date</td>
+                <td id="recBillDate" class="border border-black p-1.5">19-12-2026</td>
+                <td class="border border-black p-1.5 font-semibold">Buyer GSTIN / UIN</td>
+                <td id="recBuyerGstin" class="border border-black p-1.5">27AAACB7293D1ZQ</td>
+              </tr>
+              <tr>
+                <td class="border border-black p-1.5 font-semibold">Invoice Ref.</td>
+                <td id="recInvRefs" class="border border-black p-1.5">-</td>
+                <td class="border border-black p-1.5 font-semibold">Consignee</td>
+                <td id="recConsignee" class="border border-black p-1.5">-</td>
+              </tr>
+              <tr>
+                <td class="border border-black p-1.5 font-semibold">Supplier PAN</td>
+                <td class="border border-black p-1.5">BUIPG8722J</td>
+                <td class="border border-black p-1.5 font-semibold">Supplier GST No.</td>
+                <td class="border border-black p-1.5">27BUIPG8722J1ZB</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Main Items Table (Exact 7 columns from Bill No. 160) -->
+          <table class="w-full border-collapse border border-black text-[10px]">
+            <thead>
+              <tr class="bg-gray-100 font-bold text-black">
+                <th class="border border-black p-1.5 text-left w-10">Sr.</th>
+                <th class="border border-black p-1.5 text-left whitespace-nowrap">Date</th>
+                <th class="border border-black p-1.5 text-left">Description of Goods</th>
+                <th class="border border-black p-1.5 text-left whitespace-nowrap">Vehicle No.</th>
+                <th class="border border-black p-1.5 text-left">From - To</th>
+                <th class="border border-black p-1.5 text-right whitespace-nowrap">Packages</th>
+                <th class="border border-black p-1.5 text-right whitespace-nowrap">Freight / Net Value</th>
+              </tr>
+            </thead>
+            <tbody id="recRows"></tbody>
+          </table>
+
+          <!-- Totals Table (Right Aligned) -->
+          <div class="flex justify-end">
+            <table class="w-72 border-collapse border border-black text-[10.5px]">
+              <tbody>
                 <tr>
-                  <th class="border border-slate-400 p-1.5 w-10">Sr.</th>
-                  <th class="border border-slate-400 p-1.5">Date</th>
-                  <th class="border border-slate-400 p-1.5">Description of Goods</th>
-                  <th class="border border-slate-400 p-1.5">Vehicle No.</th>
-                  <th class="border border-slate-400 p-1.5">From - To</th>
-                  <th class="border border-slate-400 p-1.5 text-right">Packages</th>
-                  <th class="border border-slate-400 p-1.5 text-right">Freight / Net Value</th>
+                  <td class="border border-black p-1.5">Subtotal (Freight)</td>
+                  <td id="recSubtotal" class="border border-black p-1.5 text-right font-semibold">0.00</td>
                 </tr>
-              </thead>
-              <tbody id="recRows"></tbody>
+                <tr>
+                  <td id="recCgstLbl" class="border border-black p-1.5">9% CGST</td>
+                  <td id="recCgstAmt" class="border border-black p-1.5 text-right font-semibold">0.00</td>
+                </tr>
+                <tr>
+                  <td id="recSgstLbl" class="border border-black p-1.5">9% SGST</td>
+                  <td id="recSgstAmt" class="border border-black p-1.5 text-right font-semibold">0.00</td>
+                </tr>
+                <tr class="bg-gray-100 font-bold text-[11px]">
+                  <td class="border border-black p-1.5">Total Bill Amount (INR)</td>
+                  <td id="recGrandTotal" class="border border-black p-1.5 text-right">0.00</td>
+                </tr>
+              </tbody>
             </table>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div class="md:col-span-7 border border-slate-300 rounded-lg p-2.5 space-y-2 text-[10px]">
-              <p id="recWords" class="font-bold text-slate-900 text-[11px]">Amount in Words: INR ZERO ONLY.</p>
-              <div class="border-t border-slate-200 pt-1.5">
-                <p class="font-bold text-slate-900 uppercase">RECEIVER&apos;S ACKNOWLEDGEMENT</p>
-                <p id="recAckText" class="text-slate-700 mt-0.5">Received original Tax Invoice for freight charges (Forward Charge Mechanism).</p>
-              </div>
-              <div class="grid grid-cols-2 gap-3 pt-4 text-[10px] text-slate-700">
-                <div class="border-t border-slate-400 pt-1">
-                  <p class="font-semibold">Received at Transport Section HQ</p>
-                  <p class="text-slate-500 mt-2">Site Runner Received Name &amp; Signature</p>
-                </div>
-                <div class="border-t border-slate-400 pt-1 text-right">
-                  <p class="font-semibold">For SAMARTH ENTERPRISES</p>
-                  <p class="text-slate-500 mt-2">Site Account Received Name &amp; Signature</p>
-                </div>
-              </div>
+          <!-- Amount in Words -->
+          <div class="border border-black p-1.5 text-[10px] font-bold uppercase">
+            <span id="recWords">Amount in Words: INR: ZERO ONLY.</span>
+          </div>
+
+          <!-- Receiver's Acknowledgement Box -->
+          <div class="border border-black p-2.5 text-[10px] space-y-6">
+            <div>
+              <p class="font-bold uppercase underline mb-1">RECEIVER&apos;S ACKNOWLEDGEMENT</p>
+              <p id="recAckText">Received original Tax Invoice for Bill No. 160 dated 19-12-2026 for freight charges amounting to INR 0.00 (Forward Charge Mechanism).</p>
             </div>
-            <div class="md:col-span-5 border border-slate-400 rounded-lg overflow-hidden text-[11px] h-fit">
-              <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                <span>Subtotal (Freight)</span>
-                <span id="recSubtotal" class="font-semibold">₹0.00</span>
-              </div>
-              <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                <span><span id="recCgstLbl">9% CGST</span></span>
-                <span id="recCgstAmt" class="font-semibold">₹0.00</span>
-              </div>
-              <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                <span><span id="recSgstLbl">9% SGST</span></span>
-                <span id="recSgstAmt" class="font-semibold">₹0.00</span>
-              </div>
-              <div class="flex justify-between px-3 py-2 bg-slate-900 text-white font-bold text-xs">
-                <span>Total Bill Amount (INR)</span>
-                <span id="recGrandTotal">₹0.00</span>
-              </div>
+            <div class="grid grid-cols-3 gap-4 pt-8 text-center font-semibold">
+              <div class="border-t border-black pt-1">Received at Transport Section HQ</div>
+              <div class="border-t border-black pt-1">Site Runner Received Name &amp; Signature</div>
+              <div class="border-t border-black pt-1">Site Account Received Name &amp; Signature</div>
             </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="flex justify-between text-[9px] text-gray-600 pt-1 border-t border-gray-300">
+            <span id="recFooterLeft">Samarth Enterprises Bill Receiving Copy (No. 160)</span>
+            <span>Page 1 of 1</span>
           </div>
         </div>
+
       </div>
     </div>
   </div>
 
   <script>
     (function() {
-      function formatINR(v) {
-        return '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      function formatNum(v) {
+        return (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
-      function toWordsINR(num) {
+      function formatDateDMY(iso) {
+        if (!iso || iso === '-') return '-';
+        const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}-${m[2]}-${m[1]}` : iso;
+      }
+      function toWordsINR(num, upper) {
         num = Math.round(Number(num) || 0);
-        if (num === 0) return 'INR Zero Only.';
+        if (num === 0) return upper ? 'INR: ZERO ONLY.' : 'INR Zero Only.';
         const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
           'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
         const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
@@ -2157,14 +2233,15 @@
         if (thousand) str += two(thousand) + ' Thousand ';
         if (hundred) str += a[hundred] + ' Hundred ';
         if (rem) str += two(rem) + ' ';
-        return 'INR ' + str.trim() + ' Only.';
+        const out = str.trim() + ' Only.';
+        return upper ? 'INR: ' + out.toUpperCase() : 'INR ' + out;
       }
 
       window.openCompanyBillModal = function() {
-        const selComp = document.getElementById('billingCompanySelect')?.value || 'B.G. SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
+        const selComp = document.getElementById('billingCompanySelect')?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
         const hNo = document.getElementById('billingHeaderNo')?.value || 'SE/172';
         const hDate = document.getElementById('billingHeaderDate')?.value || new Date().toISOString().slice(0, 10);
-        document.getElementById('invCompanyName').value = selComp === '__ALL__' ? 'B.G. SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD' : selComp;
+        document.getElementById('invCompanyName').value = selComp === '__ALL__' ? 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD' : selComp;
         document.getElementById('invBillNo').value = hNo;
         document.getElementById('invBillDate').value = hDate;
         window.refreshBillPreview();
@@ -2179,21 +2256,18 @@
       window.refreshBillPreview = function() {
         const mode = document.getElementById('invDocMode')?.value || 'invoice';
         const filtered = typeof getFilteredBillingLRs === 'function' ? getFilteredBillingLRs() : [];
-        const comp = (document.getElementById('invCompanyName')?.value || 'B.G. SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD').trim();
+        const comp = (document.getElementById('invCompanyName')?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD').trim();
         const bNo = (document.getElementById('invBillNo')?.value || '-').trim() || '-';
-        const bDate = document.getElementById('invBillDate')?.value || '-';
+        const bDateRaw = document.getElementById('invBillDate')?.value || '-';
+        const bDate = formatDateDMY(bDateRaw);
         const gstPct = parseFloat(document.getElementById('invGstRate')?.value ?? '18') || 0;
         const halfGst = gstPct / 2;
-        const buyerGstin = (document.getElementById('invBuyerGstin')?.value || '-').trim();
-        const buyerAddr = (document.getElementById('invBuyerAddr')?.value || '-').trim();
-        const consignee = (document.getElementById('invConsignee')?.value || '-').trim();
+        const buyerGstin = (document.getElementById('invBuyerGstin')?.value || '27AAACB7293D1ZQ').trim();
+        const buyerAddr = (document.getElementById('invBuyerAddr')?.value || '').trim();
+        const consignee = (document.getElementById('invConsignee')?.value || '').trim();
         const goodsDesc = (document.getElementById('invGoodsDesc')?.value || 'FLY ASH BLOCK').trim();
         const pkgs = (document.getElementById('invPackages')?.value || '880').trim();
 
-        document.getElementById('sheetBillNo').innerText = bNo;
-        document.getElementById('sheetBillDate').innerText = bDate;
-
-        const totalWt = filtered.reduce((a, b) => a + (Number(b.weight) || 0), 0);
         const subtotal = filtered.reduce((a, b) => a + (Number(b.total) || 0), 0);
         const cgstAmt = Math.round((subtotal * halfGst) / 100);
         const sgstAmt = Math.round((subtotal * halfGst) / 100);
@@ -2202,14 +2276,15 @@
         const isRec = mode === 'receiving';
         document.getElementById('taxInvoiceView').classList.toggle('hidden', isRec);
         document.getElementById('receivingCopyView').classList.toggle('hidden', !isRec);
-        document.getElementById('sheetDocBadge').innerText = isRec ? 'RECEIVING COPY' : 'TAX INVOICE';
 
         if (!isRec) {
+          document.getElementById('sheetBillNo').innerText = bNo;
+          document.getElementById('sheetBillDate').innerText = bDate;
           document.getElementById('sheetCompany').innerText = comp;
           document.getElementById('sheetBuyerAddr').innerText = buyerAddr;
           document.getElementById('sheetBuyerGstin').innerText = buyerGstin;
           document.getElementById('sheetConsignee').innerText = consignee;
-          document.getElementById('sheetSummary').innerText = `${filtered.length} LRs • ${totalWt.toFixed(2)} MT`;
+          document.getElementById('sheetConsigneeGstin').innerText = buyerGstin;
 
           document.getElementById('sheetRows').innerHTML = filtered.length ? filtered.map(x => {
             const routeParts = (x.route || '').split(' - ');
@@ -2217,27 +2292,27 @@
             const toLoc = x.to || routeParts.slice(1).join(' - ') || '-';
             const amt = Number(x.total) || 0;
             return `<tr>
-              <td class="border border-slate-300 p-1.5 whitespace-nowrap">${x.date || '-'}</td>
-              <td class="border border-slate-300 p-1.5">${goodsDesc}</td>
-              <td class="border border-slate-300 p-1.5 whitespace-nowrap">${x.invoiceNo || x.no || '-'}</td>
-              <td class="border border-slate-300 p-1.5 whitespace-nowrap">${x.truck || '-'}</td>
-              <td class="border border-slate-300 p-1.5">${fromLoc}</td>
-              <td class="border border-slate-300 p-1.5">${toLoc}</td>
-              <td class="border border-slate-300 p-1.5 text-right">${formatINR(amt)}</td>
-              <td class="border border-slate-300 p-1.5 text-right font-semibold">${formatINR(amt)}</td>
+              <td class="border border-black p-1.5 whitespace-nowrap">${formatDateDMY(x.date)}</td>
+              <td class="border border-black p-1.5">${goodsDesc}</td>
+              <td class="border border-black p-1.5 whitespace-nowrap">${x.invoiceNo || x.no || '-'}</td>
+              <td class="border border-black p-1.5 whitespace-nowrap">${x.truck || '-'}</td>
+              <td class="border border-black p-1.5">${fromLoc}</td>
+              <td class="border border-black p-1.5">${toLoc}</td>
+              <td class="border border-black p-1.5 text-right">${formatNum(amt)}</td>
+              <td class="border border-black p-1.5 text-right font-semibold">${formatNum(amt)}</td>
             </tr>`;
-          }).join('') : '<tr><td colspan="8" class="border border-slate-300 p-4 text-center text-slate-400">No LRs selected for billing.</td></tr>';
+          }).join('') : '<tr><td colspan="8" class="border border-black p-4 text-center text-gray-500">No LRs selected for billing.</td></tr>';
 
-          document.getElementById('sheetSubtotal').innerText = formatINR(subtotal);
+          document.getElementById('sheetSubtotal').innerText = '₹' + formatNum(subtotal);
           document.getElementById('sheetCgstPct').innerText = halfGst;
           document.getElementById('sheetSgstPct').innerText = halfGst;
-          document.getElementById('sheetCgstAmt').innerText = formatINR(cgstAmt);
-          document.getElementById('sheetSgstAmt').innerText = formatINR(sgstAmt);
-          document.getElementById('sheetGrandTotal').innerText = formatINR(grandTotal);
-          document.getElementById('sheetWords').innerText = 'Amount in Words: ' + toWordsINR(grandTotal);
-          document.getElementById('sheetDeclaration').innerText = gstPct === 18
-            ? 'WE ARE UNDER FORWARD CHARGE MECHANISM (FCM). GST @ 18% (CGST 9% + SGST 9%) is charged on this invoice and Reverse Charge Mechanism (RCM) does not apply. We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.'
-            : `GST @ ${gstPct}% applied. We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.`;
+          document.getElementById('sheetCgstAmt').innerText = '₹' + formatNum(cgstAmt);
+          document.getElementById('sheetSgstAmt').innerText = '₹' + formatNum(sgstAmt);
+          document.getElementById('sheetGrandTotal').innerText = formatNum(grandTotal);
+          document.getElementById('sheetWords').innerText = 'Amount in Words: ' + toWordsINR(grandTotal, false);
+          document.getElementById('sheetDeclaration').innerHTML = gstPct === 18
+            ? 'WE ARE UNDER FORWARD CHARGE MECHANISM (FCM). GST @ 18% (CGST 9% + SGST 9%) is charged on this invoice and Reverse Charge Mechanism (RCM) does not apply.<br>We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.'
+            : `GST @ ${gstPct}% applied.<br>We declare that this invoice shows the actual price of the services described and that all particulars are true and correct.`;
         } else {
           document.getElementById('recBillNo').innerText = bNo;
           document.getElementById('recBillDate').innerText = bDate;
@@ -2246,6 +2321,7 @@
           document.getElementById('recBilledTo').innerText = `${comp}, ${buyerAddr}`;
           document.getElementById('recBuyerGstin').innerText = buyerGstin;
           document.getElementById('recConsignee').innerText = consignee;
+          document.getElementById('recFooterLeft').innerText = `Samarth Enterprises Bill Receiving Copy (No. ${bNo})`;
 
           document.getElementById('recRows').innerHTML = filtered.length ? filtered.map((x, idx) => {
             const routeParts = (x.route || '').split(' - ');
@@ -2253,24 +2329,24 @@
             const toLoc = x.to || routeParts.slice(1).join(' - ') || '-';
             const amt = Number(x.total) || 0;
             return `<tr>
-              <td class="border border-slate-300 p-1.5">${idx + 1}</td>
-              <td class="border border-slate-300 p-1.5 whitespace-nowrap">${x.date || '-'}</td>
-              <td class="border border-slate-300 p-1.5">${goodsDesc}</td>
-              <td class="border border-slate-300 p-1.5 whitespace-nowrap">${x.truck || '-'}</td>
-              <td class="border border-slate-300 p-1.5">${fromLoc} → ${toLoc}</td>
-              <td class="border border-slate-300 p-1.5 text-right">${pkgs}</td>
-              <td class="border border-slate-300 p-1.5 text-right font-semibold">${formatINR(amt)}</td>
+              <td class="border border-black p-1.5">${idx + 1}</td>
+              <td class="border border-black p-1.5 whitespace-nowrap">${formatDateDMY(x.date)}</td>
+              <td class="border border-black p-1.5">${goodsDesc}</td>
+              <td class="border border-black p-1.5 whitespace-nowrap">${x.truck || '-'}</td>
+              <td class="border border-black p-1.5">${fromLoc} → ${toLoc}</td>
+              <td class="border border-black p-1.5 text-right">${pkgs}</td>
+              <td class="border border-black p-1.5 text-right font-semibold">${formatNum(amt)}</td>
             </tr>`;
-          }).join('') : '<tr><td colspan="7" class="border border-slate-300 p-4 text-center text-slate-400">No LRs selected for receiving copy.</td></tr>';
+          }).join('') : '<tr><td colspan="7" class="border border-black p-4 text-center text-gray-500">No LRs selected for receiving copy.</td></tr>';
 
-          document.getElementById('recSubtotal').innerText = formatINR(subtotal);
+          document.getElementById('recSubtotal').innerText = formatNum(subtotal);
           document.getElementById('recCgstLbl').innerText = `${halfGst}% CGST`;
           document.getElementById('recSgstLbl').innerText = `${halfGst}% SGST`;
-          document.getElementById('recCgstAmt').innerText = formatINR(cgstAmt);
-          document.getElementById('recSgstAmt').innerText = formatINR(sgstAmt);
-          document.getElementById('recGrandTotal').innerText = formatINR(grandTotal);
-          document.getElementById('recWords').innerText = 'Amount in Words: ' + toWordsINR(grandTotal);
-          document.getElementById('recAckText').innerText = `Received original Tax Invoice for Bill No. ${bNo} dated ${bDate} for freight charges amounting to ${toWordsINR(grandTotal)} (${gstPct === 18 ? 'Forward Charge Mechanism' : 'GST ' + gstPct + '%'}).`;
+          document.getElementById('recCgstAmt').innerText = formatNum(cgstAmt);
+          document.getElementById('recSgstAmt').innerText = formatNum(sgstAmt);
+          document.getElementById('recGrandTotal').innerText = formatNum(grandTotal);
+          document.getElementById('recWords').innerText = 'Amount in Words: ' + toWordsINR(grandTotal, true);
+          document.getElementById('recAckText').innerText = `Received original Tax Invoice for Bill No. ${bNo} dated ${bDate} for freight charges amounting to INR ${formatNum(grandTotal)} (${gstPct === 18 ? 'Forward Charge Mechanism' : 'GST ' + gstPct + '%'}).`;
         }
       };
 

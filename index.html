@@ -590,7 +590,7 @@
       const tbody = document.getElementById('owner-table-body');
       tbody.innerHTML = '';
       filtered.forEach(r => {
-        const netFreight = r.freight - r.commission; // Commission completely hidden from owner
+        const netFreight = r.freight - r.commission;
         const balance = netFreight - r.advance;
         totalNet += netFreight; totalAdv += r.advance; totalBal += balance;
         tbody.innerHTML += `

@@ -135,7 +135,7 @@
         <div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-dashed border-amber-400 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">⚡ Gemini AI Fast Invoice Scan <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">2 Sec</span></h3>
-            <p class="text-xs text-slate-600 mt-0.5">Invoice cha photo kadha — <b>Date, Invoice No, Gadi No, Company, Address, From ani To</b> lagech automatic bharla jail!</p>
+            <p class="text-xs text-slate-600 mt-0.5">Take a photo of the invoice — <b>Date, Invoice No, Vehicle No, Company, Address, From and To</b> will be auto-filled instantly!</p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
             <label for="fullInvoiceCam" class="cursor-pointer px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-sm transition">
@@ -159,7 +159,7 @@
             <img id="lrPhotoThumb" src="" alt="Invoice Preview" class="w-14 h-14 object-cover rounded-lg border border-slate-200">
             <div>
               <p class="text-xs font-bold text-slate-800">Invoice Photo Ready</p>
-              <p class="text-[11px] text-emerald-700 font-semibold">Ha photo LR sobat save hoil (compressed).</p>
+              <p class="text-[11px] text-emerald-700 font-semibold">This photo will be saved with the LR (compressed).</p>
             </div>
           </div>
           <button type="button" onclick="clearLRPhoto()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold">Remove</button>
@@ -195,7 +195,7 @@
                 </label>
                 <input type="file" id="scanConsigneeCam" accept="image/*" capture="environment" onchange="scanAddressFromInvoice(event)" class="hidden">
               </div>
-              <textarea id="lrConsignee" rows="3" placeholder="Site select kara kinva varil Full Invoice Scan / ithe 📷 Scan button wapra" class="w-full mt-1 p-2 border border-amber-300 rounded-lg text-xs"></textarea>
+              <textarea id="lrConsignee" rows="3" placeholder="Select a site or use Full Invoice Scan above / click 📷 Scan here" class="w-full mt-1 p-2 border border-amber-300 rounded-lg text-xs"></textarea>
               <p id="ocrStatus" class="hidden text-[10px] font-semibold mt-1 text-amber-700"></p>
             </div>
             <div><label class="text-xs font-semibold">Buyer GSTIN / UIN</label><input type="text" id="lrBuyerGst" value="27AAACB7293D1ZQ" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
@@ -207,7 +207,7 @@
             <div><label class="text-xs font-semibold">Short Weight (₹)</label><input type="number" step="0.01" id="lrShort" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Total Freight (₹)</label><input type="number" step="0.01" id="lrTotal" readonly class="w-full mt-1 p-2 bg-emerald-50 border rounded-lg text-sm font-bold text-emerald-700"></div>
           </div>
-          <p class="text-[11px] text-slate-500">Tip: Weight <b>0</b> thevla tar Rate box madhla amount direct <b>Fixed Freight</b> mhanun ghetla jail (e.g. 19000).</p>
+          <p class="text-[11px] text-slate-500">Tip: If Weight is set to <b>0</b>, the amount in the Rate box will be used directly as <b>Fixed Freight</b> (e.g. 19000).</p>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t">
             <div>
@@ -232,9 +232,63 @@
 
           <div class="flex items-center gap-3">
             <button type="submit" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-sm transition">+ Save LR Entry</button>
-            <span id="lrSavedMsg" class="hidden text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-lg">✓ LR Saved! Main app var sync zala ahe.</span>
+            <span id="lrSavedMsg" class="hidden text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-lg">✓ LR Saved! Synced to the main app.</span>
           </div>
         </form>
+
+        <!-- Staff Quick Payment Entry (Visible in BOTH Main App & LR-Only Mode) -->
+        <div id="staffPaymentBox" class="bg-white p-5 rounded-xl shadow-sm border border-emerald-300 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm">💸 Driver / Hired Owner Payment Entry (Employee Access)</h3>
+              <p class="text-[11px] text-slate-500">Record any payment or advance given to a driver or hired truck owner here — it will sync automatically with the main app.</p>
+            </div>
+            <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">Auto Sync</span>
+          </div>
+          <form id="staffPayForm" onsubmit="saveStaffPayment(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+            <div>
+              <label class="text-xs font-semibold">Date</label>
+              <input type="date" id="spDate" required class="w-full mt-1 p-2 border rounded-lg text-sm">
+            </div>
+            <div>
+              <label class="text-xs font-semibold">Payment Type</label>
+              <select id="spType" onchange="toggleStaffPayNameList()" class="w-full mt-1 p-2 border rounded-lg text-sm font-semibold">
+                <option value="Driver">Driver Payment / Adv</option>
+                <option value="Hired Owner">Hired Owner Payment</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold" id="spNameLabel">Driver Name</label>
+              <input type="text" id="spName" list="dl-drivers" required placeholder="Select or type name" class="w-full mt-1 p-2 border rounded-lg text-sm">
+            </div>
+            <div>
+              <label class="text-xs font-semibold">Amount (₹)</label>
+              <input type="number" step="0.01" id="spAmt" required placeholder="e.g. 5000" class="w-full mt-1 p-2 border rounded-lg text-sm font-bold">
+            </div>
+            <div>
+              <label class="text-xs font-semibold">Mode / LR / Remark</label>
+              <input type="text" id="spNote" placeholder="UPI / Cash / LR No" class="w-full mt-1 p-2 border rounded-lg text-sm">
+            </div>
+            <button type="submit" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-sm transition">+ Save Payment</button>
+          </form>
+          <p id="spSavedMsg" class="hidden text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">✓ Payment entry saved and synced to the main app!</p>
+
+          <div class="overflow-x-auto pt-1">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-800 text-white">
+                <tr>
+                  <th class="p-2">Date</th>
+                  <th class="p-2">Type</th>
+                  <th class="p-2">Name</th>
+                  <th class="p-2">Amount ₹</th>
+                  <th class="p-2">Mode / Remark</th>
+                  <th class="p-2">Action</th>
+                </tr>
+              </thead>
+              <tbody id="staffPayTable" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
 
         <!-- Filter & LR Table (Hidden in LR-Only Mode) -->
         <div id="lrAdminArea" class="space-y-4">
@@ -346,7 +400,7 @@
       <!-- Owner-Wise Commission Hisheb -->
       <section id="tab-commission" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-2xl font-bold text-slate-900">Owner-Wise Hired Truck Commission Hisheb</h2>
+          <h2 class="text-2xl font-bold text-slate-900">Owner-Wise Hired Truck Commission Statement</h2>
           <select id="fltOwnerStatus" onchange="renderAll()" class="p-2 border rounded-lg text-xs font-bold bg-white">
             <option value="Pending" selected>Payment Pending</option>
             <option value="Paid">Payment Paid</option>
@@ -371,7 +425,7 @@
       <!-- Driver Salary -->
       <section id="tab-drivers" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-2xl font-bold text-slate-900">Driver Salary &amp; Trip Hisheb</h2>
+          <h2 class="text-2xl font-bold text-slate-900">Driver Salary &amp; Trip Statement</h2>
           <select id="fltDrvStatus" onchange="renderAll()" class="p-2 border rounded-lg text-xs font-bold bg-white">
             <option value="Pending" selected>Salary Pending</option>
             <option value="Paid">Salary Paid</option>
@@ -468,20 +522,20 @@
       <section id="tab-backup" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Export, Cloud Sync &amp; Backup</h2>
         <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-          <p class="text-sm text-slate-600">Tumcha sarva data <b>Firebase Cloud (samartha-transport-8a0d1)</b> ani browser madhe automatic save hoto.</p>
+          <p class="text-sm text-slate-600">All your data is automatically saved to <b>Firebase Cloud (samartha-transport-8a0d1)</b> and your browser.</p>
           <div id="cloudStatusText" class="text-xs font-semibold text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
             Status: Connecting to Firebase Firestore...
           </div>
           <div class="bg-amber-50/70 p-3 rounded-lg border border-amber-200 space-y-2">
-            <p class="text-xs font-bold text-slate-800">Google Gemini AI API Key (2-Second Fast Invoice Scan sathi):</p>
+            <p class="text-xs font-bold text-slate-800">Google Gemini AI API Key (for 2-Second Fast Invoice Scan):</p>
             <div class="flex flex-wrap gap-2 items-center">
               <input id="geminiKeyInput" type="password" placeholder="AIzaSy... (Paste your Gemini API Key here)" class="flex-1 min-w-[220px] p-2 bg-white border rounded-lg text-xs font-mono">
               <button onclick="saveGeminiKeyFromSettings()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">Save Key</button>
             </div>
-            <p class="text-[11px] text-slate-600">Free key milvanyasathi: <a href="https://aistudio.google.com/apikey" target="_blank" class="text-amber-700 underline font-semibold">aistudio.google.com/apikey</a> var jaun "Create API Key" click kara.</p>
+            <p class="text-[11px] text-slate-600">To get a free key: visit <a href="https://aistudio.google.com/apikey" target="_blank" class="text-amber-700 underline font-semibold">aistudio.google.com/apikey</a> and click "Create API Key".</p>
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
-            <p class="text-xs font-bold text-slate-800">Staff sathi LR-Only Link (Dusra kontahi access nahi):</p>
+            <p class="text-xs font-bold text-slate-800">LR-Only Link for Staff (Restricted Access):</p>
             <div class="flex flex-wrap gap-2 items-center">
               <input id="lrLinkInput" readonly class="flex-1 min-w-[240px] p-2 bg-white border rounded-lg text-xs font-mono">
               <button onclick="copyLROnlyLink()" class="px-4 py-2 bg-amber-500 text-slate-900 rounded-lg text-xs font-bold">Copy Link</button>
@@ -519,8 +573,9 @@
     const firestore = getFirestore(app);
     const docRef = doc(firestore, "samartha_data", "main_db");
 
-    window.db = JSON.parse(localStorage.getItem('samartha_db') || '{"lrs":[],"diesel":[],"maint":[],"bills":[]}');
+    window.db = JSON.parse(localStorage.getItem('samartha_db') || '{"lrs":[],"diesel":[],"maint":[],"bills":[],"staffPayments":[]}');
     if (!window.db.bills) window.db.bills = [];
+    if (!window.db.staffPayments) window.db.staffPayments = [];
     let isRemoteUpdate = false;
 
     function setSyncStatus(connected, msg) {
@@ -538,7 +593,7 @@
         }
         if (statusText) {
           statusText.className = "text-xs font-semibold text-emerald-800 bg-emerald-50 p-3 rounded-lg border border-emerald-200";
-          statusText.innerText = "Status: Connected to Firebase Cloud! " + (msg || "Sarva entries automatic sync hot ahet.");
+          statusText.innerText = "Status: Connected to Firebase Cloud! " + (msg || "All entries are syncing automatically.");
         }
       } else {
         if (badge) {
@@ -561,16 +616,17 @@
         isRemoteUpdate = true;
         window.db = snap.data();
         if (!window.db.bills) window.db.bills = [];
+    if (!window.db.staffPayments) window.db.staffPayments = [];
         localStorage.setItem('samartha_db', JSON.stringify(window.db));
         window.renderAll();
         isRemoteUpdate = false;
         setSyncStatus(true, "Data live synced from Firebase.");
       } else {
-        setSyncStatus(true, "Ready! Pahili entry save kara.");
+        setSyncStatus(true, "Ready! Save your first entry.");
       }
     }, (err) => {
       console.error("Firestore error:", err);
-      setSyncStatus(false, "Local save chalu ahe. Cloud sync sathi Firestore Test Mode check kara.");
+      setSyncStatus(false, "Local save is active. Check Firestore Test Mode for cloud sync.");
     });
 
     window.saveToCloud = async function() {
@@ -581,7 +637,7 @@
           await setDoc(docRef, window.db);
           setSyncStatus(true, "Saved to Cloud at " + new Date().toLocaleTimeString());
         } catch (err) {
-          setSyncStatus(false, "Local save zala (Offline).");
+          setSyncStatus(false, "Saved locally (Offline).");
         }
       }
     };
@@ -735,7 +791,7 @@
     function setupGeminiKey() {
       const current = getGeminiKey();
       const key = prompt(
-        "Google Gemini AI API Key taka (2-second fast invoice scan sathi):\n\nFree key: https://aistudio.google.com/apikey",
+        "Enter your Google Gemini AI API Key (for 2-second fast invoice scan):\n\nFree key: https://aistudio.google.com/apikey",
         current
       );
       if (key === null) return;
@@ -744,10 +800,10 @@
         localStorage.setItem('samartha_gemini_key', clean);
         const inp = document.getElementById('geminiKeyInput');
         if (inp) inp.value = clean;
-        alert("✓ Gemini AI Key save zali! Aata tumhi 2 secondat invoice scan karu shakta.");
+        alert("✓ Gemini AI Key saved! You can now scan invoices in 2 seconds.");
       } else {
         localStorage.removeItem('samartha_gemini_key');
-        alert("Gemini AI Key kadhun takli.");
+        alert("Gemini AI Key removed.");
       }
     }
 
@@ -830,13 +886,13 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
 
       if (!getGeminiKey()) {
         statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-amber-50 border-amber-300 text-amber-800";
-        statusEl.innerHTML = '✓ Photo attach zala! Fast 2-sec AI scan sathi varil <b>🔑 AI Key</b> button dabun tumchi free Gemini API key taka.';
+        statusEl.innerHTML = '✓ Photo attached! For fast 2-sec AI scan, click the <b>🔑 AI Key</b> button above and enter your free Gemini API key.';
         event.target.value = '';
         return;
       }
 
       statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-amber-50 border-amber-300 text-amber-800";
-      statusEl.innerText = "⚡ Gemini AI ne invoice scan hot ahe (~2 sec)...";
+      statusEl.innerText = "⚡ Scanning invoice with Gemini AI (~2 sec)...";
 
       try {
         const data = await callGeminiInvoiceOCR(dataUrl, 'full');
@@ -852,7 +908,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
         }
         if (data.vehicleNo) {
           document.getElementById('lrTruck').value = String(data.vehicleNo).toUpperCase().replace(/[^A-Z0-9]/g, '');
-          filledFields.push('Gadi No');
+          filledFields.push('Vehicle No');
         }
         if (data.buyerGst && data.buyerGst !== '27BUIPG8722J1ZB') {
           document.getElementById('lrBuyerGst').value = String(data.buyerGst).toUpperCase().trim();
@@ -931,17 +987,17 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
 
         if (filledFields.length > 0) {
           statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-800";
-          statusEl.innerText = `✓ Gemini AI Auto-filled: ${filledFields.join(', ')}! Ekda check karun "Save LR Entry" dabava.`;
+          statusEl.innerText = `✓ Gemini AI Auto-filled: ${filledFields.join(', ')}! Please review and click "Save LR Entry".`;
         } else {
           statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-amber-50 border-amber-300 text-amber-800";
-          statusEl.innerText = "Photo clear nahi ala. Krupaya ujedat ani saral photo kadha.";
+          statusEl.innerText = "Photo was not clear. Please take a straight, well-lit photo.";
         }
       } catch (err) {
         console.error(err);
         statusEl.className = "text-xs font-semibold p-3 rounded-lg border bg-rose-50 border-rose-300 text-rose-700";
         statusEl.innerText = err.message === 'NO_KEY'
-          ? "🔑 Gemini AI Key set nahiye. Varil 'AI Key' button var click karun key taka."
-          : `Scan fail zala: ${err.message}`;
+          ? "🔑 Gemini AI Key is not set. Click the 'AI Key' button above to add your key."
+          : `Scan failed: ${err.message}`;
       } finally {
         event.target.value = '';
       }
@@ -961,24 +1017,24 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
 
       if (!getGeminiKey()) {
         statusEl.className = "text-[10px] font-semibold mt-1 text-amber-700";
-        statusEl.innerText = "🔑 Varil 'AI Key' button dabun Gemini key taka.";
+        statusEl.innerText = "🔑 Click the 'AI Key' button above to add your Gemini key.";
         event.target.value = '';
         return;
       }
 
       statusEl.className = "text-[10px] font-semibold mt-1 text-amber-700";
-      statusEl.innerText = "⚡ Gemini AI scan hot ahe...";
+      statusEl.innerText = "⚡ Scanning with Gemini AI...";
 
       try {
         const data = await callGeminiInvoiceOCR(dataUrl, 'consignee');
         if (data.consignee) consigneeEl.value = String(data.consignee).trim();
         if (data.gstin && gstEl && data.gstin !== '27BUIPG8722J1ZB') gstEl.value = String(data.gstin).toUpperCase().trim();
         statusEl.className = "text-[10px] font-semibold mt-1 text-emerald-700";
-        statusEl.innerText = "✓ Address capture zala!";
+        statusEl.innerText = "✓ Address captured!";
       } catch (err) {
         console.error(err);
         statusEl.className = "text-[10px] font-semibold mt-1 text-rose-600";
-        statusEl.innerText = `Scan fail zala: ${err.message}`;
+        statusEl.innerText = `Scan failed: ${err.message}`;
       } finally {
         event.target.value = '';
       }
@@ -1024,6 +1080,56 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
         document.getElementById('tab-lr').classList.remove('hidden');
         document.querySelector('#tab-lr h2').classList.add('hidden');
       }
+    }
+
+    function toggleStaffPayNameList() {
+      const t = document.getElementById('spType').value;
+      const inp = document.getElementById('spName');
+      const lbl = document.getElementById('spNameLabel');
+      if (t === 'Driver') {
+        lbl.innerText = 'Driver Name';
+        inp.setAttribute('list', 'dl-drivers');
+        inp.placeholder = 'Select or type driver';
+      } else {
+        lbl.innerText = 'Hired Owner Name';
+        inp.setAttribute('list', 'dl-owners');
+        inp.placeholder = 'Select or type owner';
+      }
+    }
+
+    function saveStaffPayment(e) {
+      e.preventDefault();
+      if (!window.db.staffPayments) window.db.staffPayments = [];
+      const entry = {
+        id: Date.now(),
+        date: document.getElementById('spDate').value,
+        payType: document.getElementById('spType').value,
+        name: document.getElementById('spName').value.trim(),
+        amt: Number(document.getElementById('spAmt').value || 0),
+        note: document.getElementById('spNote').value.trim()
+      };
+      window.db.staffPayments.unshift(entry);
+      saveDB();
+      document.getElementById('staffPayForm').reset();
+      document.getElementById('spDate').value = new Date().toISOString().split('T')[0];
+      toggleStaffPayNameList();
+      const msg = document.getElementById('spSavedMsg');
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 3000);
+    }
+
+    function renderStaffPayments() {
+      const tbody = document.getElementById('staffPayTable');
+      if (!tbody) return;
+      const list = window.db.staffPayments || [];
+      tbody.innerHTML = list.length ? list.map(x => `<tr>
+        <td class="p-2">${fmtDate(x.date)}</td>
+        <td class="p-2"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${x.payType==='Driver'?'bg-blue-100 text-blue-800':'bg-amber-100 text-amber-800'}">${x.payType}</span></td>
+        <td class="p-2 font-semibold">${x.name}</td>
+        <td class="p-2 font-bold text-emerald-700">₹${Number(x.amt||0).toLocaleString('en-IN')}</td>
+        <td class="p-2 text-slate-600">${x.note || '-'}</td>
+        <td class="p-2">${isLROnlyMode ? '<span class="text-[10px] text-slate-400">Saved</span>' : `<button onclick="delItem('staffPayments',${x.id})" class="text-rose-600 font-bold">Delete</button>`}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="p-3 text-center text-slate-400">No payment entries yet.</td></tr>';
     }
 
     function saveDB() {
@@ -1165,7 +1271,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
 
     function openBillGenerator() {
       selectedLRIds = [...document.querySelectorAll('.lr-chk:checked')].map(x => Number(x.value));
-      if (!selectedLRIds.length) { alert('Krupaya bill banavnyasathi kaman ek LR select (checkbox tick) kara.'); return; }
+      if (!selectedLRIds.length) { alert('Please select (check) at least one LR to generate a bill.'); return; }
       if (!document.getElementById('bDate').value) document.getElementById('bDate').value = new Date().toISOString().split('T')[0];
       switchTab('bill');
     }
@@ -1173,6 +1279,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
     function markSelectedBilled() {
       if (!selectedLRIds.length) return;
       if (!window.db.bills) window.db.bills = [];
+    if (!window.db.staffPayments) window.db.staffPayments = [];
       const bNo = (document.getElementById('bNo').value || '').trim() || ('SE/' + Date.now().toString().slice(-4));
       const bDate = document.getElementById('bDate').value || new Date().toISOString().split('T')[0];
       const gstRate = Number(document.getElementById('bGst').value || 18);
@@ -1218,7 +1325,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
       }
 
       saveDB();
-      alert(`Bill ${bNo} finalized! He LRs aata "Pending" madhun "Billed" madhe shift zale ahet ani "Pending Bills & Payments" tab madhe distil.`);
+      alert(`Bill ${bNo} finalized! These LRs have been moved from "Pending" to "Billed" and are now visible in the "Pending Bills & Payments" tab.`);
       switchTab('bills');
     }
 
@@ -1264,7 +1371,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
     }
 
     function deleteBill(billId) {
-      if (!confirm('Ha bill delete karaycha ka? (Tyatle LRs parat Pending madhe jatil)')) return;
+      if (!confirm('Are you sure you want to delete this bill? (Its LRs will move back to Pending)')) return;
       const bill = (window.db.bills || []).find(b => b.id === billId);
       if (bill) {
         (window.db.lrs || []).forEach(lr => {
@@ -1283,7 +1390,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
       const lr = (window.db.lrs || []).find(x => x.id === lrId);
       if (!lr) return;
       const defaultDate = new Date().toISOString().split('T')[0];
-      const paidDate = prompt(`Driver "${lr.driver || 'Driver'}" chi LR ${lr.no} sathi ₹${lr.drvNet} salary paid date taka (YYYY-MM-DD):`, defaultDate);
+      const paidDate = prompt(`Enter the salary payment date (YYYY-MM-DD) for Driver "${lr.driver || 'Driver'}" — LR ${lr.no} (₹${lr.drvNet}):`, defaultDate);
       if (!paidDate) return;
       lr.drvStatus = 'Paid';
       lr.drvPaidDate = paidDate.trim();
@@ -1303,7 +1410,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
       if (!lr) return;
       const ownerAmt = lr.weight > 0 ? lr.weight * lr.ownerRate : lr.ownerRate;
       const defaultDate = new Date().toISOString().split('T')[0];
-      const paidDate = prompt(`Owner "${lr.ownerName || 'Owner'}" chi LR ${lr.no} sathi ₹${ownerAmt.toFixed(0)} payment paid date taka (YYYY-MM-DD):`, defaultDate);
+      const paidDate = prompt(`Enter the payment date (YYYY-MM-DD) for Owner "${lr.ownerName || 'Owner'}" — LR ${lr.no} (₹${ownerAmt.toFixed(0)}):`, defaultDate);
       if (!paidDate) return;
       lr.ownerPayStatus = 'Paid';
       lr.ownerPaidDate = paidDate.trim();
@@ -1320,7 +1427,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
 
     function _renderAndPrintOwnerStatement(ownerName, trips, labelStatus) {
       if (!trips || !trips.length) {
-        alert('Print karnyasathi kahi trips sapadlya nahit.');
+        alert('No trips found to print.');
         return;
       }
       const totOwner = trips.reduce((a, b) => a + (b.weight > 0 ? b.weight * b.ownerRate : Number(b.ownerRate || 0)), 0);
@@ -1337,7 +1444,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
           <p style="margin:2px 0; font-size:10px; font-weight:700; text-transform:uppercase; color:#334155;">TRANSPORT CONTRACTOR &amp; COMMISSION AGENT</p>
           <p style="margin:2px 0; font-size:10px; color:#334155;">Mantarwadi Katraj Bypass Road, Near Handewadi Chowk, Sr. No. 18/4, Handewadi, Tal - Haveli, Dist - Pune, 412308</p>
           <p style="margin:2px 0; font-size:10px; font-weight:600; color:#0f172a;">Mobile: +91 7741043472 / 9225522772 | E-mail: samarthenterprises2772@gmail.com</p>
-          <h3 style="margin:8px 0 0 0; font-size:13px; text-decoration:underline; color:#0f172a;">VEHICLE HIRE PAYMENT STATEMENT / HISHOB</h3>
+          <h3 style="margin:8px 0 0 0; font-size:13px; text-decoration:underline; color:#0f172a;">VEHICLE HIRE PAYMENT STATEMENT</h3>
         </div>
 
         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:12px; border:1px solid #334155; padding:8px;">
@@ -1426,7 +1533,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
       const items = (window.db.lrs || []).filter(x => selectedLRIds.includes(x.id));
       const box = document.getElementById('billPreview');
       if (!items.length) {
-        box.innerHTML = '<p class="text-slate-500 text-center py-8">LR Entry & Filter tab madhun LR select karun "Generate Company Bill" var click kara.</p>';
+        box.innerHTML = '<p class="text-slate-500 text-center py-8">Select LRs from the "LR Entry & Filter" tab and click "Generate Company Bill".</p>';
         return;
       }
       const copyType = document.getElementById('bCopyType').value;
@@ -1576,6 +1683,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
     window.renderAll = function() {
       const db = window.db || { lrs: [], diesel: [], maint: [] };
       updateAutoComplete();
+      renderStaffPayments();
       if (isLROnlyMode) return;
 
       const income = (db.lrs || []).reduce((a, b) => a + b.total, 0);
@@ -1671,7 +1779,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
           </table>
           </div>
         </div>`;
-      }).join('') || '<p class="text-sm text-slate-500 bg-white p-6 rounded-xl border border-slate-200 text-center">Kahi pending hired truck owner payment nahiye ya filter madhe.</p>';
+      }).join('') || '<p class="text-sm text-slate-500 bg-white p-6 rounded-xl border border-slate-200 text-center">No pending hired truck owner payments found for this filter.</p>';
 
       const ownTrips = (db.lrs || []).filter(x => x.type === 'own');
       const drvPendingAmt = ownTrips.filter(x => (x.drvStatus || 'Pending') !== 'Paid').reduce((a, b) => a + (b.drvNet || 0), 0);
@@ -1709,7 +1817,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
               : `<button onclick="markDriverUnpaid(${x.id})" class="text-amber-700 hover:underline text-xs font-semibold">Undo</button>`}
           </td>
         </tr>`;
-      }).join('') : `<tr><td colspan="10" class="p-6 text-center text-slate-500 text-sm">Kahi pending driver salary nahiye ya filter madhe.</td></tr>`;
+      }).join('') : `<tr><td colspan="10" class="p-6 text-center text-slate-500 text-sm">No pending driver salaries found for this filter.</td></tr>`;
       dieselTable.innerHTML = (db.diesel || []).map(x => `<tr><td class="p-3">${fmtDate(x.date)}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.litre} L</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3"><button onclick="delItem('diesel',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('');
       maintTable.innerHTML = (db.maint || []).map(x => `<tr><td class="p-3">${fmtDate(x.date)}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.desc}</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3"><button onclick="delItem('maint',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('');
 
@@ -1759,7 +1867,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
             ${b.status !== 'Paid' ? `<button onclick="openMarkPaidModal(${b.id})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold">Mark Paid</button>` : ''}
             <button onclick="deleteBill(${b.id})" class="text-rose-600 text-xs font-bold">Delete</button>
           </td>
-        </tr>`).join('') : `<tr><td colspan="7" class="p-6 text-center text-slate-500 text-sm">Kahi bills nahiye ya filter madhe.</td></tr>`;
+        </tr>`).join('') : `<tr><td colspan="7" class="p-6 text-center text-slate-500 text-sm">No bills found for this filter.</td></tr>`;
       }
 
       updateCharts(income, totalExp, dExp, drvExp, mExp);
@@ -1804,6 +1912,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
       a.click();
     }
 
+    const spDateEl = document.getElementById('spDate'); if (spDateEl && !spDateEl.value) spDateEl.value = new Date().toISOString().split('T')[0];
     applyLROnlyMode();
     renderAll();
   </script>

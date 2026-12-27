@@ -239,12 +239,12 @@
             </div>
           </div>
 
-          <div id="driverBox" class="owner-only grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t bg-slate-50 p-3 rounded-lg">
+          <div id="driverBox" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t bg-slate-50 p-3 rounded-lg">
             <div><label class="text-xs font-semibold">Driver Name</label><input type="text" id="lrDriver" placeholder="Driver Name" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Trip Salary/Bhatta (₹)</label><input type="number" id="lrDrvSal" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Advance Taken (₹)</label><input type="number" id="lrDrvAdv" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Deduction (₹)</label><input type="number" id="lrDrvDed" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div><label class="text-xs font-semibold">Driver Net Balance (₹)</label><input type="number" id="lrDrvNet" readonly class="w-full mt-1 p-2 bg-white border rounded-lg text-sm font-bold text-slate-900"></div>
+            <div><label class="text-xs font-semibold">Balance / Baki (₹)</label><input type="number" id="lrDrvNet" readonly class="w-full mt-1 p-2 bg-white border rounded-lg text-sm font-bold text-slate-900"></div>
           </div>
 
           <div class="flex flex-wrap gap-2">
@@ -566,11 +566,11 @@
         }
         const lrMatch = text.match(/(?:LR|INV|INVOICE|BILL|NO\.?)[\s:#-]*([A-Z0-9\/-]{2,15})/i);
         if (lrMatch && !document.getElementById('lrNo').value) document.getElementById('lrNo').value = lrMatch[1];
-        const truckMatch = text.match(/(MH[\s-]?\d{1,2}[\s-]?[A-Z]{1,3}[\s-]?\d{3,4})/i);
+        const truckMatch = text.match(/ (MH[\s-]?\d{1,2}[\s-]?[A-Z]{1,3}[\s-]?\d{3,4}) /i);
         if (truckMatch) document.getElementById('lrTruck').value = truckMatch[1].toUpperCase().replace(/\s+/g, ' ');
-        const wtMatch = text.match(/(\d{1,3}(?:\.\d{1,2})?)\s*(?:MT|TON|TONS)/i);
+        const wtMatch = text.match(/(\d{1,3}(?:\.\d{1,2})?)\s*(?:MT|TON|TONS) /i);
         if (wtMatch) document.getElementById('lrWeight').value = wtMatch[1];
-        const dateMatch = text.match(/(\d{2})[\/-](\d{2})[\/-](\d{4})/);
+        const dateMatch = text.match(/ (\d{2})[\/-](\d{2})[\/-](\d{4}) /);
         if (dateMatch) document.getElementById('lrDate').value = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
         calcLR();
         statusEl.className = 'text-sm font-semibold text-emerald-700';
@@ -894,8 +894,10 @@
     }
 
     function exportCSV() {
-      let csv = 'Date,LR No,Truck,Party,Consignor,Consignee,Route,Weight(MT),Rate,Total,BillNo,Status\n';
-      (window.db.lrs || []).forEach(x => csv += `${x.date},${x.no},${x.truck},${x.party},${x.consignor || ''},${x.consignee || ''},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}\n`);
+      let csv = 'Date,LR No,Truck,Party,Consignor,Consignee,Route,Weight(MT),Rate,Total,BillNo,Status
+';
+      (window.db.lrs || []).forEach(x => csv += `${x.date},${x.no},${x.truck},${x.party},${x.consignor || ''},${x.consignee || ''},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}
+`);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
       a.download = 'Samartha_LR_Report.csv';
@@ -959,10 +961,12 @@
         document.body.classList.add('role-employee');
         document.getElementById('activeRoleText').innerText = 'Mode: Employee (LR Entry)';
         switchTab('lr');
+        if (window.renderAll) window.renderAll();
       } else {
         document.body.classList.remove('role-employee');
         document.getElementById('activeRoleText').innerText = 'Mode: Owner / Admin';
         switchTab('dashboard');
+        if (window.renderAll) window.renderAll();
       }
     }
 

@@ -794,7 +794,7 @@
     }
 
     // Gemini API Key helpers (default key added as requested; can be changed anytime via AI Key button)
-    const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6JOooLWRymmUSNMo_pLK6aqFivGHJQ3GCHQ9Xu5ik0Wwg";
+    const DEFAULT_GEMINI_KEY = "";
     function getGeminiKey() {
       return (localStorage.getItem('samartha_gemini_key') || DEFAULT_GEMINI_KEY).trim();
     }
@@ -856,7 +856,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
   "weight": "total net/gross weight in MT (metric tons) as a number only, e.g. 25.4 or 0 if not found"
 }`;
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

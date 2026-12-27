@@ -584,9 +584,10 @@
     const firestore = getFirestore(app);
     const docRef = doc(firestore, "samartha_data", "main_db");
 
-    window.db = JSON.parse(localStorage.getItem('samartha_db') || '{"lrs":[],"diesel":[],"maint":[],"bills":[],"staffPayments":[]}');
+    window.db = JSON.parse(localStorage.getItem('samartha_db') || '{"lrs":[],"diesel":[],"maint":[],"bills":[],"staffPayments":[],"geminiApiKey":""}');
     if (!window.db.bills) window.db.bills = [];
     if (!window.db.staffPayments) window.db.staffPayments = [];
+    if (window.db.geminiApiKey === undefined) window.db.geminiApiKey = localStorage.getItem('samartha_gemini_key') || '';
     let isRemoteUpdate = false;
 
     function setSyncStatus(connected, msg) {
@@ -627,7 +628,12 @@
         isRemoteUpdate = true;
         window.db = snap.data();
         if (!window.db.bills) window.db.bills = [];
-    if (!window.db.staffPayments) window.db.staffPayments = [];
+        if (!window.db.staffPayments) window.db.staffPayments = [];
+        if (window.db.geminiApiKey && window.db.geminiApiKey.trim()) {
+          localStorage.setItem('samartha_gemini_key', window.db.geminiApiKey.trim());
+          const gkEl = document.getElementById('geminiKeyInput');
+          if (gkEl) gkEl.value = window.db.geminiApiKey.trim();
+        }
         localStorage.setItem('samartha_db', JSON.stringify(window.db));
         window.renderAll();
         isRemoteUpdate = false;
@@ -796,25 +802,36 @@
     // Gemini API Key helpers (default key added as requested; can be changed anytime via AI Key button)
     const DEFAULT_GEMINI_KEY = "";
     function getGeminiKey() {
-      return (localStorage.getItem('samartha_gemini_key') || DEFAULT_GEMINI_KEY).trim();
+      const cloudKey = (window.db && window.db.geminiApiKey) ? window.db.geminiApiKey : "";
+      return (cloudKey || localStorage.getItem('samartha_gemini_key') || DEFAULT_GEMINI_KEY).trim();
     }
 
     function setupGeminiKey() {
       const current = getGeminiKey();
       const key = prompt(
-        "Enter your Google Gemini AI API Key (for 2-second fast invoice scan):\n\nFree key: https://aistudio.google.com/apikey",
+        "Enter your Google Gemini AI API Key (starts with AIzaSy...):\nThis key will automatically sync to ALL phones & the LR-Only Link via Firebase Cloud.\n\nFree key: https://aistudio.google.com/apikey",
         current
       );
       if (key === null) return;
       const clean = key.trim();
       if (clean) {
+        if (!clean.startsWith('AIza')) {
+          alert("⚠️ Warning: Valid Gemini API keys from Google AI Studio start with 'AIzaSy...'. Saving anyway, but if scan fails please check your key.");
+        }
         localStorage.setItem('samartha_gemini_key', clean);
+        if (!window.db) window.db = { lrs:[], diesel:[], maint:[], bills:[], staffPayments:[] };
+        window.db.geminiApiKey = clean;
+        if (window.saveToCloud) window.saveToCloud();
         const inp = document.getElementById('geminiKeyInput');
         if (inp) inp.value = clean;
-        alert("✓ Gemini AI Key saved! You can now scan invoices in 2 seconds.");
+        alert("✓ Gemini AI Key saved & synced to Firebase Cloud! All staff phones & LR-Only Link can now scan invoices automatically.");
       } else {
         localStorage.removeItem('samartha_gemini_key');
-        alert("Gemini AI Key removed.");
+        if (window.db) {
+          window.db.geminiApiKey = "";
+          if (window.saveToCloud) window.saveToCloud();
+        }
+        alert("Gemini AI Key removed from Cloud.");
       }
     }
 
@@ -824,11 +841,21 @@
       const clean = inp.value.trim();
       if (!clean) {
         localStorage.removeItem('samartha_gemini_key');
-        alert("Gemini AI Key cleared.");
+        if (window.db) {
+          window.db.geminiApiKey = "";
+          if (window.saveToCloud) window.saveToCloud();
+        }
+        alert("Gemini AI Key cleared from Cloud.");
         return;
       }
+      if (!clean.startsWith('AIza')) {
+        alert("⚠️ Warning: Valid Gemini API keys from Google AI Studio start with 'AIzaSy...'.");
+      }
       localStorage.setItem('samartha_gemini_key', clean);
-      alert("✓ Gemini AI Key saved!");
+      if (!window.db) window.db = { lrs:[], diesel:[], maint:[], bills:[], staffPayments:[] };
+      window.db.geminiApiKey = clean;
+      if (window.saveToCloud) window.saveToCloud();
+      alert("✓ Gemini AI Key saved & synced to Firebase Cloud! It will now work on all phones automatically.");
     }
 
     async function callGeminiInvoiceOCR(dataUrl, mode = 'full') {

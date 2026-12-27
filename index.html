@@ -1323,12 +1323,11 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
         alert('Print karnyasathi kahi trips sapadlya nahit.');
         return;
       }
-      const totParty = trips.reduce((a, b) => a + (Number(b.total) || 0), 0);
       const totOwner = trips.reduce((a, b) => a + (b.weight > 0 ? b.weight * b.ownerRate : Number(b.ownerRate || 0)), 0);
-      const totComm = trips.reduce((a, b) => a + (Number(b.comm) || 0), 0);
+      const totAdv = trips.reduce((a, b) => a + (Number(b.ownerAdv || b.advance || 0)), 0);
       const paidTrips = trips.filter(t => t.ownerPayStatus === 'Paid');
-      const paidSum = paidTrips.reduce((a, b) => a + (b.weight > 0 ? b.weight * b.ownerRate : Number(b.ownerRate || 0)), 0);
-      const pendingSum = totOwner - paidSum;
+      const paidSum = paidTrips.reduce((a, b) => a + (b.weight > 0 ? b.weight * b.ownerRate : Number(b.ownerRate || 0)) - Number(b.ownerAdv || b.advance || 0), 0);
+      const pendingSum = (totOwner - totAdv) - paidSum;
       const todayStr = new Date().toLocaleDateString('en-IN');
 
       const area = document.getElementById('ownerPrintArea');
@@ -1338,7 +1337,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
           <p style="margin:2px 0; font-size:10px; font-weight:700; text-transform:uppercase; color:#334155;">TRANSPORT CONTRACTOR &amp; COMMISSION AGENT</p>
           <p style="margin:2px 0; font-size:10px; color:#334155;">Mantarwadi Katraj Bypass Road, Near Handewadi Chowk, Sr. No. 18/4, Handewadi, Tal - Haveli, Dist - Pune, 412308</p>
           <p style="margin:2px 0; font-size:10px; font-weight:600; color:#0f172a;">Mobile: +91 7741043472 / 9225522772 | E-mail: samarthenterprises2772@gmail.com</p>
-          <h3 style="margin:8px 0 0 0; font-size:13px; text-decoration:underline; color:#0f172a;">OWNER PAYMENT STATEMENT / HISHOB SUMMARY</h3>
+          <h3 style="margin:8px 0 0 0; font-size:13px; text-decoration:underline; color:#0f172a;">VEHICLE HIRE PAYMENT STATEMENT / HISHOB</h3>
         </div>
 
         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:12px; border:1px solid #334155; padding:8px;">
@@ -1348,36 +1347,38 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
           </div>
           <div style="text-align:right;">
             <strong>Statement Date:</strong> ${todayStr}<br>
-            <strong>Filter / Status:</strong> <span style="font-weight:bold; color:${labelStatus === 'Paid' ? '#047857' : '#0f172a'};">${labelStatus.toUpperCase()}</span>
+            <strong>Status:</strong> <span style="font-weight:bold; color:${labelStatus === 'Paid' ? '#047857' : '#0f172a'};">${labelStatus.toUpperCase()}</span>
           </div>
         </div>
 
         <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:14px;">
           <thead>
             <tr style="background:#e2e8f0;">
-              <th style="border:1px solid #334155; padding:5px; text-align:left;">Date</th>
-              <th style="border:1px solid #334155; padding:5px; text-align:left;">LR No</th>
-              <th style="border:1px solid #334155; padding:5px; text-align:left;">Truck No</th>
-              <th style="border:1px solid #334155; padding:5px; text-align:left;">From - To</th>
-              <th style="border:1px solid #334155; padding:5px; text-align:right;">Party ₹</th>
-              <th style="border:1px solid #334155; padding:5px; text-align:right;">Owner Payable ₹</th>
-              <th style="border:1px solid #334155; padding:5px; text-align:right;">Commission ₹</th>
-              <th style="border:1px solid #334155; padding:5px; text-align:center;">Status</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:left;">Date</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:left;">LR No</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:left;">Truck No</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:left;">From - To</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:right;">Hire Freight ₹</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:right;">Advance ₹</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:right;">Balance ₹</th>
+              <th style="border:1px solid #334155; padding:6px; text-align:center;">Paid Date / Status</th>
             </tr>
           </thead>
           <tbody>
             ${trips.map(t => {
               const oAmt = t.weight > 0 ? t.weight * t.ownerRate : Number(t.ownerRate || 0);
+              const adv = Number(t.ownerAdv || t.advance || 0);
+              const bal = oAmt - adv;
               const st = t.ownerPayStatus || 'Pending';
               return `<tr>
-                <td style="border:1px solid #334155; padding:5px;">${fmtDate(t.date)}</td>
-                <td style="border:1px solid #334155; padding:5px; font-weight:600;">${t.no || ''}</td>
-                <td style="border:1px solid #334155; padding:5px;">${t.truck || ''}</td>
-                <td style="border:1px solid #334155; padding:5px;">${t.from || 'Mundhwa'} → ${t.location || ''}</td>
-                <td style="border:1px solid #334155; padding:5px; text-align:right;">₹${(Number(t.total)||0).toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
-                <td style="border:1px solid #334155; padding:5px; text-align:right; font-weight:600;">₹${oAmt.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
-                <td style="border:1px solid #334155; padding:5px; text-align:right;">₹${(Number(t.comm)||0).toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
-                <td style="border:1px solid #334155; padding:5px; text-align:center; font-weight:bold; color:${st==='Paid'?'#047857':'#b45309'};">${st}${st==='Paid' && t.ownerPaidDate ? '<br><span style="font-size:9px;color:#475569;">'+fmtDate(t.ownerPaidDate)+'</span>' : ''}</td>
+                <td style="border:1px solid #334155; padding:6px;">${fmtDate(t.date)}</td>
+                <td style="border:1px solid #334155; padding:6px; font-weight:600;">${t.no || ''}</td>
+                <td style="border:1px solid #334155; padding:6px;">${t.truck || ''}</td>
+                <td style="border:1px solid #334155; padding:6px;">${t.from || 'Mundhwa'} → ${t.location || ''}</td>
+                <td style="border:1px solid #334155; padding:6px; text-align:right; font-weight:600;">₹${oAmt.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                <td style="border:1px solid #334155; padding:6px; text-align:right;">₹${adv.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                <td style="border:1px solid #334155; padding:6px; text-align:right; font-weight:bold;">₹${bal.toLocaleString('en-IN',{minimumFractionDigits:2})}</td>
+                <td style="border:1px solid #334155; padding:6px; text-align:center; font-weight:bold; color:${st==='Paid'?'#047857':'#b45309'};">${st}${st==='Paid' && t.ownerPaidDate ? '<br><span style="font-size:9px;color:#475569;">'+fmtDate(t.ownerPaidDate)+'</span>' : ''}</td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -1385,9 +1386,8 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
 
         <div style="display:flex; justify-content:flex-end; margin-bottom:20px;">
           <table style="width:300px; border-collapse:collapse; font-size:12px;">
-            <tr><td style="border:1px solid #334155; padding:6px;">Total Party Freight</td><td style="border:1px solid #334155; padding:6px; text-align:right;">₹${totParty.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
-            <tr><td style="border:1px solid #334155; padding:6px;">Total Commission</td><td style="border:1px solid #334155; padding:6px; text-align:right;">₹${totComm.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
-            <tr><td style="border:1px solid #334155; padding:6px;">Total Owner Payable</td><td style="border:1px solid #334155; padding:6px; text-align:right; font-weight:bold;">₹${totOwner.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+            <tr><td style="border:1px solid #334155; padding:6px;">Total Hire Freight</td><td style="border:1px solid #334155; padding:6px; text-align:right; font-weight:bold;">₹${totOwner.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+            <tr><td style="border:1px solid #334155; padding:6px;">Less: Total Advance</td><td style="border:1px solid #334155; padding:6px; text-align:right;">₹${totAdv.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
             <tr style="background:#dcfce7;"><td style="border:1px solid #334155; padding:6px; font-weight:bold;">Total Paid Amount</td><td style="border:1px solid #334155; padding:6px; text-align:right; font-weight:bold; color:#047857;">₹${paidSum.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
             <tr style="background:#fef3c7;"><td style="border:1px solid #334155; padding:6px; font-weight:bold;">Balance Pending</td><td style="border:1px solid #334155; padding:6px; text-align:right; font-weight:bold; color:#b45309;">₹${pendingSum.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
           </table>

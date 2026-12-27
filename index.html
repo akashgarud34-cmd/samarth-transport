@@ -128,7 +128,27 @@
             <div><label class="text-xs font-semibold">LR Number</label><input type="text" id="lrNo" required placeholder="e.g. SE-101" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Truck Number</label><input type="text" id="lrTruck" required placeholder="MH 12 XX 1234" class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
             <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="e.g. Dalmia / JSW" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div><label class="text-xs font-semibold">From - To Route</label><input type="text" id="lrRoute" required placeholder="Pune - Mumbai" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div>
+              <label class="text-xs font-semibold">From - To Route</label>
+              <input type="text" id="lrRoute" list="savedRoutesList" required placeholder="e.g. Mundhwa - Khoni" class="w-full mt-1 p-2 border rounded-lg text-sm">
+              <datalist id="savedRoutesList">
+                <option value="Mundhwa, Pune - Shirdhon, Kalyan, Thane (421204) [Shirke Construction Tech. Unit/Plot 86, 95, 133]">
+                <option value="Mundhwa, Pune - Khoni Pagdyacha Pada, Kalyan, Thane [Shirke Construction Site]">
+                <option value="Mundhwa, Pune - Bhandarli / Gotheghar, Kalyan, Thane [Shirke Construction Site]">
+                <option value="Mundhwa, Pune - Vikhroli, Mumbai">
+                <option value="Mundhwa, Pune - CPWD Wadala, Mumbai">
+                <option value="Mundhwa, Pune - Rajapuri, Raigad">
+                <option value="Shirdhon, Kalyan, Thane (421204) - B.G. Shirke Unit/Plot 86, 95, 133">
+                <option value="Khoni Pagdyacha Pada, Kalyan, Thane - B.G. Shirke Site">
+                <option value="Bhandarli / Gotheghar, Kalyan, Thane - B.G. Shirke Site (Mon-Sat 8:30 AM - 7:00 PM)">
+                <option value="Pune (Handewadi / Mundhwa) - Mumbai">
+                <option value="Pune (Handewadi / Mundhwa) - Navi Mumbai">
+                <option value="Pune (Handewadi / Mundhwa) - Thane">
+                <option value="Pune (Handewadi / Mundhwa) - Raigad">
+                <option value="Pune (Handewadi / Mundhwa) - Patas, Pune [Shree Cement]">
+                <option value="Pune (Handewadi / Mundhwa) - Karnataka">
+              </datalist>
+            </div>
             <div><label class="text-xs font-semibold">Weight (MT)</label><input type="number" step="0.01" id="lrWeight" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Party Rate / MT (₹)</label><input type="number" step="0.01" id="lrRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Short Weight (₹)</label><input type="number" step="0.01" id="lrShort" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>

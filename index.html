@@ -894,10 +894,8 @@
     }
 
     function exportCSV() {
-      let csv = 'Date,LR No,Truck,Party,Consignor,Consignee,Route,Weight(MT),Rate,Total,BillNo,Status
-';
-      (window.db.lrs || []).forEach(x => csv += `${x.date},${x.no},${x.truck},${x.party},${x.consignor || ''},${x.consignee || ''},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}
-`);
+      let csv = 'Date,LR No,Truck,Party,Consignor,Consignee,Route,Weight(MT),Rate,Total,BillNo,Status\n';
+      (window.db.lrs || []).forEach(x => csv += `${x.date},${x.no},${x.truck},${x.party},${x.consignor || ''},${x.consignee || ''},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}\n`);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
       a.download = 'Samartha_LR_Report.csv';

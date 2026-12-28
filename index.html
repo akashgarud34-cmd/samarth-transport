@@ -890,18 +890,67 @@
       document.getElementById('scan-preview-container').classList.add('hidden');
     }
 
+    async function loadTesseractFallback() {
+      if (typeof Tesseract !== 'undefined') return true;
+      const cdns = [
+        'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js'
+      ];
+      for (const src of cdns) {
+        try {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+          });
+          if (typeof Tesseract !== 'undefined') return true;
+        } catch (_) {}
+      }
+      return false;
+    }
+
+    function preprocessImageForOCR(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.max(1, Math.min(2.5, 1600 / Math.max(img.width, 1)));
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const boosted = gray > 155 ? 255 : (gray < 105 ? 0 : Math.min(255, Math.max(0, (gray - 128) * 1.6 + 128)));
+            d[i] = d[i + 1] = d[i + 2] = boosted;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
     async function runOCRScan() {
       const statusEl = document.getElementById('scan-status');
       if (!currentAttachedImage) return;
-      if (typeof Tesseract === 'undefined') {
+      statusEl.className = 'text-sm font-semibold text-blue-700';
+      statusEl.textContent = 'Loading OCR engine...';
+      const loaded = await loadTesseractFallback();
+      if (!loaded) {
         statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = '❌ OCR library could not load. Check internet or enter manually.';
+        statusEl.textContent = '❌ OCR library could not load (CDN blocked or offline). Use Gemini AI or enter manually.';
         return;
       }
-      statusEl.className = 'text-sm font-semibold text-blue-700';
-      statusEl.textContent = 'Running Free OCR scan...';
+      statusEl.textContent = 'Enhancing photo & running Free OCR...';
       try {
-        const result = await Tesseract.recognize(currentAttachedImage, 'eng', {
+        const cleanImg = await preprocessImageForOCR(currentAttachedImage);
+        const result = await Tesseract.recognize(cleanImg, 'eng', {
           logger: m => {
             if (m.status === 'recognizing text' && typeof m.progress === 'number') {
               statusEl.textContent = `Scanning with OCR... ${Math.round(m.progress * 100)}%`;
@@ -911,7 +960,7 @@
         const text = result?.data?.text || '';
         if (!text.trim()) {
           statusEl.className = 'text-sm font-semibold text-rose-600';
-          statusEl.textContent = '❌ OCR could not read text. Enter manually (photo stays attached).';
+          statusEl.textContent = '❌ OCR could not read clear text. Try a brighter/closer photo or use Gemini AI.';
           return;
         }
         const lrMatch = text.match(/(?:LR|INV|INVOICE|BILL|NO\.?)[\s:#-]*([A-Z0-9\/-]{2,15})/i);
@@ -947,7 +996,7 @@
       statusEl.textContent = 'Scanning invoice with Gemini AI...';
       const base64Data = currentAttachedImage.split(',')[1];
       const prompt = 'Extract transport LR / tax invoice details and return ONLY JSON with keys: date (YYYY-MM-DD), lrNo, invoiceNo, truck, party, route, weight (number in MT), rate (number per MT if shown).';
-      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
       let lastError = '';
 
       for (const model of models) {

@@ -211,7 +211,7 @@
             <div><label class="text-xs font-semibold">Date</label><input type="date" id="lrDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Invoice No.</label><input type="text" id="lrInvoiceNo" required placeholder="e.g. INV-2026-01" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Truck Number</label><input type="text" id="lrTruck" required placeholder="MH 12 XX 1234" class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
-            <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="e.g. Dalmia / JSW" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="B G SHIRKE CONSTRUCTION.TECH PVT LTD 72/76 INDUSTRIEL ESTATE MUNDHWA PUNE -411036" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div>
               <label class="text-xs font-semibold">Consignor</label>
               <input type="text" id="lrConsignor" list="consignorList" autocomplete="off" placeholder="Consignor Name" class="w-full mt-1 p-2 border rounded-lg text-sm">
@@ -789,7 +789,7 @@
 
     function cleanPartyValue(val = '') {
       return String(val || '')
-        .replace(/\b(consignor|consignee|m\/s\.?|gstin.*|pan.*|address.*)\b/gi, '')
+        .replace(/\b(consignor|consignee|buyer\s*\(bill\s*to\)|ship\s*to|m\/s\.?)\b/gi, '')
         .replace(/\s+/g, ' ')
         .trim();
     }
@@ -1138,7 +1138,7 @@
       statusEl.className = 'text-sm font-semibold text-blue-700';
       statusEl.textContent = 'Scanning invoice with Gemini AI...';
       const base64Data = currentAttachedImage.split(',')[1];
-      const prompt = 'Extract transport LR / tax invoice details and return ONLY JSON with keys: date (YYYY-MM-DD), lrNo, invoiceNo, truck, party, consignor, consignee, from, to, route, weight (number in MT), rate (number per MT if shown).';
+      const prompt = 'Extract transport LR / tax invoice details and return ONLY JSON with keys: date (YYYY-MM-DD), lrNo, invoiceNo, truck, buyerFull (Buyer Bill to full name and address), consigneeFull (Consignee Ship to full name and address), from, to, route.';
       const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
       let lastError = '';
 
@@ -1171,9 +1171,15 @@
             if (parsed.lrNo && !parsed.invoiceNo) document.getElementById('lrInvoiceNo').value = parsed.lrNo;
             if (parsed.invoiceNo) document.getElementById('lrInvoiceNo').value = parsed.invoiceNo;
             if (parsed.truck) document.getElementById('lrTruck').value = parsed.truck;
-            if (parsed.party) document.getElementById('lrParty').value = cleanPartyValue(parsed.party);
-            if (parsed.consignor) document.getElementById('lrConsignor').value = cleanPartyValue(parsed.consignor);
-            if (parsed.consignee) document.getElementById('lrConsignee').value = cleanPartyValue(parsed.consignee);
+            const buyerText = (parsed.buyerFull || parsed.party || '').replace(/\s+/g, ' ').trim();
+            const shipText = (parsed.consigneeFull || parsed.consignee || '').replace(/\s+/g, ' ').trim();
+            if (buyerText) {
+              document.getElementById('lrParty').value = buyerText;
+              document.getElementById('lrConsignor').value = buyerText;
+            }
+            if (shipText) {
+              document.getElementById('lrConsignee').value = shipText;
+            }
             const gPair = normalizeFromToPair(parsed.from, parsed.to, parsed.route || '');
             if (gPair.from) document.getElementById('lrFrom').value = gPair.from;
             if (gPair.to) document.getElementById('lrTo').value = gPair.to;
@@ -1183,8 +1189,6 @@
               from: document.getElementById('lrFrom').value,
               to: document.getElementById('lrTo').value
             });
-            if (parsed.weight) document.getElementById('lrWeight').value = parsed.weight;
-            if (parsed.rate) document.getElementById('lrRate').value = parsed.rate;
             calcLR();
             statusEl.className = 'text-sm font-semibold text-emerald-700';
             statusEl.textContent = `✅ Auto-filled using ${model}! Verify details and Save LR.`;

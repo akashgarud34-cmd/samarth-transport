@@ -348,10 +348,11 @@
           <div>
             <label class="text-xs font-semibold text-slate-700">Bill Status Filter</label>
             <select id="billingStatusFilter" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-              <option value="__ALL__">All Status</option>
-              <option value="Pending">Pending</option>
+              <option value="Pending" selected>Pending (Unbilled)</option>
+              <option value="__ALL__">All Unfinalized</option>
               <option value="Sent">Sent</option>
               <option value="Paid">Paid</option>
+              <option value="Finalized">Finalized (History)</option>
             </select>
           </div>
           <div>
@@ -1763,17 +1764,31 @@
       return (typeof cleanLocationValue === 'function' ? cleanLocationValue(rawTo) : rawTo).trim();
     }
 
+    function getFinalizedLrIdSet() {
+      const set = new Set();
+      const bills = (window.db && Array.isArray(window.db.finalizedBills)) ? window.db.finalizedBills : [];
+      bills.forEach(b => {
+        (b.lrIds || []).forEach(id => set.add(id));
+      });
+      return set;
+    }
+
     function getBillingCompanyAndSiteFilteredLRs() {
       const lrs = getFilteredList('lrs');
       const selComp = document.getElementById('billingCompanySelect')?.value || '__ALL__';
       const selSite = document.getElementById('billingSiteSelect')?.value || '__ALL__';
-      const selStatus = document.getElementById('billingStatusFilter')?.value || '__ALL__';
+      const selStatus = document.getElementById('billingStatusFilter')?.value || 'Pending';
+      const finalizedSet = getFinalizedLrIdSet();
       return lrs.filter(x => {
+        const isFinal = Boolean(x.isFinalized) || finalizedSet.has(x.id);
         const party = (x.party || '').trim();
         const site = getLRToSite(x);
         const matchComp = selComp === '__ALL__' || party.toLowerCase() === selComp.toLowerCase();
         const matchSite = selSite === '__ALL__' || site.toLowerCase() === selSite.toLowerCase();
-        const matchStatus = selStatus === '__ALL__' || (x.billStatus || 'Pending') === selStatus;
+        let matchStatus = false;
+        if (selStatus === 'Finalized') matchStatus = isFinal;
+        else if (selStatus === '__ALL__') matchStatus = !isFinal;
+        else matchStatus = !isFinal && (x.billStatus || 'Pending') === selStatus;
         return matchComp && matchSite && matchStatus;
       });
     }
@@ -2882,12 +2897,14 @@
         if (existingIdx !== -1) list[existingIdx] = snap;
         else list.unshift(snap);
 
-        // Update matching LRs so they are marked Sent with this Bill No
+        // Update matching LRs so they are marked Finalized & Sent and hidden from Company Billing
         lrIds.forEach(id => {
           const idx = (window.db.lrs || []).findIndex(x => x.id === id);
           if (idx !== -1) {
             window.db.lrs[idx].billNo = bNo;
             window.db.lrs[idx].billDate = bDate;
+            window.db.lrs[idx].isFinalized = true;
+            window.db.lrs[idx].finalizedBillId = snap.id;
             if ((window.db.lrs[idx].billStatus || 'Pending') === 'Pending') {
               window.db.lrs[idx].billStatus = 'Sent';
             }
@@ -3004,7 +3021,23 @@
 
       window.deleteFinalizedBill = function(id) {
         if (!confirm('Ha finalized bill history madhun delete karaycha ka?')) return;
-        window.db.finalizedBills = ensureFinalizedBillsArray().filter(b => b.id !== id);
+        const current = ensureFinalizedBillsArray();
+        const target = current.find(b => b.id === id);
+        const remaining = current.filter(b => b.id !== id);
+        window.db.finalizedBills = remaining;
+        if (target && Array.isArray(target.lrIds)) {
+          const stillUsed = new Set();
+          remaining.forEach(b => (b.lrIds || []).forEach(lrId => stillUsed.add(lrId)));
+          target.lrIds.forEach(lrId => {
+            if (!stillUsed.has(lrId)) {
+              const lIdx = (window.db.lrs || []).findIndex(x => x.id === lrId);
+              if (lIdx !== -1) {
+                window.db.lrs[lIdx].isFinalized = false;
+                delete window.db.lrs[lIdx].finalizedBillId;
+              }
+            }
+          });
+        }
         if (typeof saveDB === 'function') saveDB();
       };
 

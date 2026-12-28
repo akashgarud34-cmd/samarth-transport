@@ -15,37 +15,25 @@
       .print-area { width: 100% !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border: none !important; }
       body.printing-bill-sheet > *:not(#companyBillModal) { display: none !important; }
       body.printing-bill-sheet #companyBillModal {
-        display: block !important;
-        position: static !important;
-        inset: auto !important;
-        background: white !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        overflow: visible !important;
-        width: 100% !important;
-        height: auto !important;
+        display: block !important; position: static !important; inset: auto !important;
+        background: white !important; padding: 0 !important; margin: 0 !important;
+        overflow: visible !important; width: 100% !important; height: auto !important;
       }
       body.printing-bill-sheet #companyBillModal > div {
-        max-width: 100% !important;
-        width: 100% !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        margin: 0 !important;
-        overflow: visible !important;
+        max-width: 100% !important; width: 100% !important; border-radius: 0 !important;
+        box-shadow: none !important; margin: 0 !important; overflow: visible !important;
       }
       body.printing-bill-sheet #companyBillModal .bill-modal-hide-print { display: none !important; }
       body.printing-bill-sheet #companyBillSheet { padding: 0 !important; margin: 0 !important; width: 100% !important; }
       @page { size: A4; margin: 10mm; }
     }
     .tab-btn.active { background-color: #f59e0b; color: #0f172a; font-weight: 700; }
-  </style>
-  <style>
     body.role-employee .owner-only { display: none !important; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
 
-  <!-- Role Login Overlay (Employee vs Owner PIN) -->
+  <!-- Role Login Overlay -->
   <div id="roleGate" class="fixed inset-0 z-50 bg-slate-900 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 text-center">
       <div class="flex flex-col items-center">
@@ -53,16 +41,14 @@
         <h1 class="font-bold text-xl text-slate-900 mt-3">Samartha Enterprises</h1>
         <p class="text-xs text-slate-500">Handewadi, Pune • Transport Management</p>
       </div>
-
       <div id="roleChoices" class="space-y-3 pt-2">
-        <button onclick="enterEmployeeMode()" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow transition flex items-center justify-center gap-2">
-          <span>📝 Employee Login (LR Entry Only)</span>
+        <button onclick="enterEmployeeMode()" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow transition">
+          📝 Employee Login (LR Entry Only)
         </button>
-        <button onclick="showOwnerPinBox()" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl text-sm shadow transition flex items-center justify-center gap-2">
-          <span>🔒 Owner / Admin Login (PIN)</span>
+        <button onclick="showOwnerPinBox()" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl text-sm shadow transition">
+          🔒 Owner / Admin Login (PIN)
         </button>
       </div>
-
       <div id="ownerPinBox" class="hidden space-y-3 pt-2 text-left">
         <label class="text-xs font-semibold text-slate-700 block">Enter 4-Digit Owner PIN</label>
         <input type="password" id="ownerPinInput" inputmode="numeric" maxlength="6" placeholder="Default: 1234"
@@ -74,7 +60,6 @@
           <button onclick="verifyOwnerPin()" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-xl text-sm">Unlock App</button>
         </div>
       </div>
-
       <p class="text-[11px] text-slate-400">Same live Firebase cloud sync for both modes.</p>
     </div>
   </div>
@@ -95,8 +80,6 @@
           <div id="syncBadge" class="mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">
             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Connecting Cloud...
           </div>
-
-          <!-- Financial Year Selector -->
           <div class="mt-3 pt-3 border-t border-slate-700/80">
             <label for="fySelector" class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block mb-1">Financial Year (Apr–Mar)</label>
             <select id="fySelector" onchange="onFinancialYearChange()" class="w-full px-2.5 py-1.5 bg-slate-800 border border-slate-600 rounded-lg text-xs font-bold text-amber-400 outline-none focus:border-amber-500">
@@ -131,7 +114,6 @@
 
     <!-- Main Content -->
     <main class="flex-1 p-4 md:p-6 overflow-x-hidden">
-
       <!-- Dashboard -->
       <section id="tab-dashboard" class="tab-content space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -141,35 +123,15 @@
             <span class="text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-semibold">Live Cloud Summary</span>
           </div>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Total LR Freight Income</p>
-            <p id="stat-income" class="text-2xl font-bold text-emerald-600 mt-1">₹0</p>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Total Expenses (Diesel+Driver+Maint)</p>
-            <p id="stat-expense" class="text-2xl font-bold text-rose-600 mt-1">₹0</p>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Hired Truck Commission Earned</p>
-            <p id="stat-commission" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Net Profit</p>
-            <p id="stat-profit" class="text-2xl font-bold text-slate-900 mt-1">₹0</p>
-          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500 uppercase">Total LR Freight Income</p><p id="stat-income" class="text-2xl font-bold text-emerald-600 mt-1">₹0</p></div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500 uppercase">Total Expenses</p><p id="stat-expense" class="text-2xl font-bold text-rose-600 mt-1">₹0</p></div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500 uppercase">Hired Truck Margin</p><p id="stat-commission" class="text-2xl font-bold text-amber-600 mt-1">₹0</p></div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500 uppercase">Net Profit</p><p id="stat-profit" class="text-2xl font-bold text-slate-900 mt-1">₹0</p></div>
         </div>
-
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-            <h3 class="font-bold text-slate-800 mb-3">Income vs Expenses</h3>
-            <canvas id="pnlChart" height="220"></canvas>
-          </div>
-          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-            <h3 class="font-bold text-slate-800 mb-3">Expense Breakdown</h3>
-            <canvas id="expChart" height="220"></canvas>
-          </div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h3 class="font-bold text-slate-800 mb-3">Income vs Expenses</h3><canvas id="pnlChart" height="220"></canvas></div>
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200"><h3 class="font-bold text-slate-800 mb-3">Expense Breakdown</h3><canvas id="expChart" height="220"></canvas></div>
         </div>
       </section>
 
@@ -189,10 +151,6 @@
             <p id="scan-status" class="text-sm font-semibold text-blue-700">Photo attached. Choose Free OCR or Gemini AI Scan.</p>
             <p class="text-xs text-slate-500 mt-1">Compressed photo copy is saved safely in device storage (IndexedDB) with this LR entry.</p>
             <div class="flex flex-wrap gap-2 mt-3">
-              <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-                📁 Select Invoice (Photo/PDF)
-                <input type="file" id="mobileInvoiceFileInput" accept="image/*,application/pdf" class="hidden" onchange="handleMobileInvoiceUpload(event)" />
-              </label>
               <button type="button" onclick="runOCRScan()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">🔍 Free OCR Scan</button>
               <button type="button" onclick="runGeminiScan()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">✨ Auto-Fill with Gemini AI</button>
               <button type="button" onclick="clearScanPreview()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">Remove Photo</button>
@@ -202,35 +160,19 @@
 
         <form id="lrForm" class="no-print bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
           <div id="editBanner" class="hidden p-3 bg-amber-50 border border-amber-300 rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-amber-900">
-            <span>Editing LR: <span id="editBannerNo"></span> (Update fields below and click Update LR Entry)</span>
+            <span>Editing LR: <span id="editBannerNo"></span></span>
             <button type="button" onclick="cancelEditLR()" class="px-2.5 py-1 bg-white border border-amber-400 rounded text-amber-900 hover:bg-amber-100">Cancel Edit</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div><label class="text-xs font-semibold">Date</label><input type="date" id="lrDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Invoice No.</label><input type="text" id="lrInvoiceNo" required placeholder="e.g. INV-2026-01" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Truck Number</label><input type="text" id="lrTruck" required placeholder="MH 12 XX 1234" class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
-            <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="B G SHIRKE CONSTRUCTION.TECH PVT LTD..." class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div>
-              <label class="text-xs font-semibold">Consignor</label>
-              <input type="text" id="lrConsignor" list="consignorList" autocomplete="off" placeholder="Consignor Name" class="w-full mt-1 p-2 border rounded-lg text-sm">
-              <datalist id="consignorList"></datalist>
-            </div>
-            <div>
-              <label class="text-xs font-semibold">Consignee</label>
-              <input type="text" id="lrConsignee" list="consigneeList" autocomplete="off" placeholder="Consignee Name" class="w-full mt-1 p-2 border rounded-lg text-sm">
-              <datalist id="consigneeList"></datalist>
-            </div>
-            <div class="sm:col-span-2 lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="text-xs font-semibold">From Location</label>
-                <input type="text" id="lrFrom" list="fromLocationsList" required placeholder="e.g. Mundhwa, Pune" class="w-full mt-1 p-2 border rounded-lg text-sm">
-                <datalist id="fromLocationsList"></datalist>
-              </div>
-              <div>
-                <label class="text-xs font-semibold">To Destination / Site</label>
-                <input type="text" id="lrTo" list="toLocationsList" required placeholder="e.g. Shirdhon / Khoni" class="w-full mt-1 p-2 border rounded-lg text-sm">
-                <datalist id="toLocationsList"></datalist>
-              </div>
+            <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="B G SHIRKE CONSTRUCTION..." class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Consignor (Bill To)</label><input type="text" id="lrConsignor" list="consignorList" autocomplete="off" class="w-full mt-1 p-2 border rounded-lg text-sm"><datalist id="consignorList"></datalist></div>
+            <div><label class="text-xs font-semibold">Consignee (Ship To)</label><input type="text" id="lrConsignee" list="consigneeList" autocomplete="off" class="w-full mt-1 p-2 border rounded-lg text-sm"><datalist id="consigneeList"></datalist></div>
+            <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="text-xs font-semibold">From Location</label><input type="text" id="lrFrom" list="fromLocationsList" required class="w-full mt-1 p-2 border rounded-lg text-sm"><datalist id="fromLocationsList"></datalist></div>
+              <div><label class="text-xs font-semibold">To Destination / Site</label><input type="text" id="lrTo" list="toLocationsList" required class="w-full mt-1 p-2 border rounded-lg text-sm"><datalist id="toLocationsList"></datalist></div>
             </div>
             <div><label class="text-xs font-semibold">Weight (MT)</label><input type="number" step="0.01" id="lrWeight" value="0" oninput="totalManualOverride=false; calcLR(false, true)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div class="owner-only"><label class="text-xs font-semibold">Party Rate / MT (₹)</label><input type="number" step="0.01" id="lrRate" value="0" oninput="totalManualOverride=false; calcLR(false, true)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
@@ -245,32 +187,25 @@
                 <option value="hired">Hired / Market Truck</option>
               </select>
             </div>
-            <div class="own-field"><label class="text-xs font-semibold">Own Truck Freight (₹)</label><input type="number" step="0.01" id="lrOwnFreight" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-emerald-300 bg-emerald-50/40 rounded-lg text-sm font-semibold text-emerald-900"></div>
+            <div class="own-field"><label class="text-xs font-semibold">Own Truck Freight (₹)</label><input type="number" step="0.01" id="lrOwnFreight" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-emerald-300 bg-emerald-50/40 rounded-lg text-sm font-semibold"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR(false)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div class="hired-field hidden"><label class="text-xs font-semibold">Hired Truck Freight (₹)</label><input type="number" step="0.01" id="lrHiredFreight" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold text-amber-900"></div>
-            <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Commission / Margin (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border border-amber-300 rounded-lg text-sm font-bold text-amber-800"></div>
+            <div class="hired-field hidden"><label class="text-xs font-semibold">Hired Truck Freight (₹)</label><input type="number" step="0.01" id="lrHiredFreight" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold"></div>
+            <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Margin (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border border-amber-300 rounded-lg text-sm font-bold text-amber-800"></div>
             <div class="owner-only"><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" step="0.01" id="lrTotal" oninput="onTotalFreightManualInput()" class="w-full mt-1 p-2 bg-emerald-50 border border-emerald-300 rounded-lg text-sm font-bold text-emerald-700"></div>
           </div>
 
           <div class="owner-only grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t">
-            <div><label class="text-xs font-semibold">Company Bill No.</label><input type="text" id="lrBillNo" placeholder="e.g. 175" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Company Bill No.</label><input type="text" id="lrBillNo" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Bill Date</label><input type="date" id="lrBillDate" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div>
-              <label class="text-xs font-semibold">Bill Status</label>
-              <select id="lrBillStatus" class="w-full mt-1 p-2 border rounded-lg text-sm">
-                <option value="Pending">Pending</option>
-                <option value="Sent">Sent</option>
-                <option value="Paid">Paid</option>
-              </select>
-            </div>
+            <div><label class="text-xs font-semibold">Bill Status</label><select id="lrBillStatus" class="w-full mt-1 p-2 border rounded-lg text-sm"><option value="Pending">Pending</option><option value="Sent">Sent</option><option value="Paid">Paid</option></select></div>
           </div>
 
           <div id="driverBox" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t bg-slate-50 p-3 rounded-lg">
-            <div><label class="text-xs font-semibold">Driver Name</label><input type="text" id="lrDriver" placeholder="Driver Name" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Driver Name</label><input type="text" id="lrDriver" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Trip Salary/Bhatta (₹)</label><input type="number" id="lrDrvSal" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Advance Taken (₹)</label><input type="number" id="lrDrvAdv" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Deduction (₹)</label><input type="number" id="lrDrvDed" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div><label class="text-xs font-semibold">Balance / Baki (₹)</label><input type="number" id="lrDrvNet" readonly class="w-full mt-1 p-2 bg-white border rounded-lg text-sm font-bold text-slate-900"></div>
+            <div><label class="text-xs font-semibold">Balance / Baki (₹)</label><input type="number" id="lrDrvNet" readonly class="w-full mt-1 p-2 bg-white border rounded-lg text-sm font-bold"></div>
           </div>
 
           <div class="flex flex-wrap gap-2">
@@ -282,7 +217,7 @@
         <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-900 text-white text-xs">
-              <tr><th class="p-3">Date</th><th class="p-3">Invoice No</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3 border-l border-slate-700">Consignor</th><th class="p-3 border-l border-slate-700">Consignee</th><th class="p-3 border-l border-slate-700">From</th><th class="p-3 border-l border-slate-700">To</th><th class="p-3 border-l border-slate-700">MT</th><th class="p-3 owner-only">Total ₹</th><th class="p-3 no-print">Copy</th><th class="p-3 owner-only">Bill Status</th><th class="p-3 no-print">Action</th></tr>
+              <tr><th class="p-3">Date</th><th class="p-3">Invoice No</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3">Consignor</th><th class="p-3">Consignee</th><th class="p-3">From</th><th class="p-3">To</th><th class="p-3">MT</th><th class="p-3 owner-only">Total ₹</th><th class="p-3 no-print">Copy</th><th class="p-3 owner-only">Bill Status</th><th class="p-3 no-print">Action</th></tr>
             </thead>
             <tbody id="lrTable" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -294,108 +229,53 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Company Billing</h2>
-            <p class="text-xs text-slate-500">Company-wise bill section &amp; part billing: select company/LRs, generate Final Bill, and finalized bills automatically move to <b>Final Bill</b>.</p>
+            <p class="text-xs text-slate-500">Select company/LRs, generate Final Bill; finalized bills move to <b>Final Bill</b>.</p>
           </div>
           <div class="no-print flex flex-wrap gap-2">
             <button type="button" onclick="exportCompanyBillingCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">Export Company CSV</button>
-            <button type="button" onclick="openCompanyBillModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg text-xs font-bold">🧾 Generate Final Bill / Tax Invoice</button>
-            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold">Print Bill Statement</button>
+            <button type="button" onclick="openCompanyBillModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg text-xs font-bold">🧾 Generate Final Bill</button>
+            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold">Print Statement</button>
           </div>
         </div>
 
-        <!-- Dedicated Company Bills Section -->
         <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide">Company Bills Section (Pending / Part Billing)</h3>
-            <button type="button" onclick="selectCompanyForBilling('__ALL__')" class="text-xs font-bold text-amber-700 hover:underline">Show All Companies</button>
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 uppercase">Company Bills Section (Pending / Part Billing)</h3>
+            <button type="button" onclick="selectCompanyForBilling('__ALL__')" class="text-xs font-bold text-amber-700 hover:underline">Show All</button>
           </div>
           <div id="companyBillsSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
 
         <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-          <div class="lg:col-span-2">
-            <label class="text-xs font-semibold text-slate-700">Select Company / Party</label>
-            <select id="billingCompanySelect" onchange="onBillingCompanyChange()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
-              <option value="__ALL__">All Companies</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-700">Site / To Destination</label>
-            <select id="billingSiteSelect" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
-              <option value="__ALL__">All Sites</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-700">Bill Status Filter</label>
-            <select id="billingStatusFilter" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-              <option value="__ALL__" selected>All Unbilled (Pending + Sent)</option>
-              <option value="Pending">Pending Only</option>
-              <option value="Sent">Sent Only</option>
-              <option value="Paid">Paid Only</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-700">Bill No. (Optional)</label>
-            <input type="text" id="billingHeaderNo" oninput="renderCompanyBilling()" placeholder="e.g. 176" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-700">Bill Date</label>
-            <input type="date" id="billingHeaderDate" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-          </div>
+          <div class="lg:col-span-2"><label class="text-xs font-semibold">Company</label><select id="billingCompanySelect" onchange="onBillingCompanyChange()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50"><option value="__ALL__">All Companies</option></select></div>
+          <div><label class="text-xs font-semibold">Site / To</label><select id="billingSiteSelect" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50"><option value="__ALL__">All Sites</option></select></div>
+          <div><label class="text-xs font-semibold">Status</label><select id="billingStatusFilter" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm"><option value="__ALL__">All Unbilled</option><option value="Pending">Pending</option><option value="Sent">Sent</option><option value="Paid">Paid</option></select></div>
+          <div><label class="text-xs font-semibold">Bill No.</label><input type="text" id="billingHeaderNo" oninput="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Bill Date</label><input type="date" id="billingHeaderDate" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm"></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Selected Company</p>
-            <p id="bill-company-name" class="text-lg font-bold text-slate-900 mt-1 truncate">All Companies</p>
-          </div>
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Total LRs / Weight</p>
-            <p id="bill-count-wt" class="text-lg font-bold text-blue-700 mt-1">0 LRs • 0 MT</p>
-          </div>
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Total Freight Amount</p>
-            <p id="bill-total-amt" class="text-lg font-bold text-emerald-600 mt-1">₹0</p>
-          </div>
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Pending Amount</p>
-            <p id="bill-pending-amt" class="text-lg font-bold text-amber-600 mt-1">₹0</p>
-          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500">Selected Company</p><p id="bill-company-name" class="text-lg font-bold text-slate-900 mt-1 truncate">All Companies</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500">LRs / Weight</p><p id="bill-count-wt" class="text-lg font-bold text-blue-700 mt-1">0 LRs • 0 MT</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500">Total Freight</p><p id="bill-total-amt" class="text-lg font-bold text-emerald-600 mt-1">₹0</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200"><p class="text-xs font-semibold text-slate-500">Pending Amount</p><p id="bill-pending-amt" class="text-lg font-bold text-amber-600 mt-1">₹0</p></div>
         </div>
 
         <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-          <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 id="bill-print-title" class="font-bold text-base text-slate-900">Company Bill Statement — All Companies</h3>
-              <p class="text-xs text-slate-500">Samartha Enterprises, Handewadi, Pune • Prop: Akash Garud</p>
-            </div>
-            <div class="text-xs text-slate-600 font-semibold">
-              <span id="bill-print-meta"></span>
-            </div>
+          <div class="p-4 border-b flex flex-wrap items-center justify-between gap-2">
+            <div><h3 id="bill-print-title" class="font-bold text-base">Company Bill Statement</h3><p class="text-xs text-slate-500">Samartha Enterprises, Handewadi, Pune</p></div>
+            <span id="bill-print-meta" class="text-xs text-slate-600 font-semibold"></span>
           </div>
-          <div class="no-print px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="no-print px-4 py-2 bg-slate-50 border-b flex flex-wrap items-center justify-between gap-2 text-xs">
             <span id="billing-selected-info" class="font-semibold text-slate-700">Selected: All matching LRs</span>
             <div class="flex gap-2">
-              <button type="button" onclick="toggleAllBillingSelect(true)" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-900 rounded font-bold">Select All</button>
-              <button type="button" onclick="toggleAllBillingSelect(false)" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-900 rounded font-bold">Clear Selection</button>
+              <button type="button" onclick="toggleAllBillingSelect(true)" class="px-3 py-1 bg-slate-200 rounded font-bold">Select All</button>
+              <button type="button" onclick="toggleAllBillingSelect(false)" class="px-3 py-1 bg-slate-200 rounded font-bold">Clear</button>
             </div>
           </div>
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-900 text-white text-xs">
-              <tr>
-                <th class="p-3 no-print text-center w-10"><input type="checkbox" id="billingSelectAllChk" onchange="toggleAllBillingSelect(this.checked)" /></th>
-                <th class="p-3">Date</th>
-                <th class="p-3">Invoice No</th>
-                <th class="p-3">Truck</th>
-                <th class="p-3">Company</th>
-                <th class="p-3">Route</th>
-                <th class="p-3">MT</th>
-                <th class="p-3">Rate ₹</th>
-                <th class="p-3">Freight ₹</th>
-                <th class="p-3">Bill No</th>
-                <th class="p-3">Status</th>
-                <th class="p-3 no-print">Action</th>
-              </tr>
+              <tr><th class="p-3 no-print text-center w-10"><input type="checkbox" id="billingSelectAllChk" onchange="toggleAllBillingSelect(this.checked)" /></th><th class="p-3">Date</th><th class="p-3">Invoice No</th><th class="p-3">Truck</th><th class="p-3">Company</th><th class="p-3">Route</th><th class="p-3">MT</th><th class="p-3">Rate ₹</th><th class="p-3">Freight ₹</th><th class="p-3">Bill No</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr>
             </thead>
             <tbody id="billingTable" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -405,78 +285,26 @@
       <!-- Final Bill Section -->
       <section id="tab-finalbills" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-2xl font-bold text-slate-900">Final Bill</h2>
-            <p class="text-xs text-slate-500">Finalized bills ithe distat. Delete kelyavar tyatil LRs parat <b>Company Billing</b> (part billing) madhe distil.</p>
-          </div>
+          <div><h2 class="text-2xl font-bold text-slate-900">Final Bill</h2><p class="text-xs text-slate-500">Delete kelyavar LRs parat Company Billing madhe yetat.</p></div>
           <div class="no-print flex flex-wrap gap-2">
-            <button type="button" onclick="exportFinalizedBillsCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">Export Final Bill CSV</button>
-            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold">Print Final Bills</button>
+            <button type="button" onclick="exportFinalizedBillsCSV()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">Export CSV</button>
+            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Print</button>
           </div>
         </div>
-
-        <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-          <div class="lg:col-span-2">
-            <label class="text-xs font-semibold text-slate-700">Filter by Company / Party</label>
-            <select id="finalBillsCompanyFilter" onchange="renderFinalizedBills()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
-              <option value="__ALL__">All Companies</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-700">Bill Status</label>
-            <select id="finalBillsStatusFilter" onchange="renderFinalizedBills()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-              <option value="__ALL__">All Status</option>
-              <option value="Sent">Sent</option>
-              <option value="Paid">Paid</option>
-              <option value="Pending">Pending</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-700">Document Type</label>
-            <select id="finalBillsModeFilter" onchange="renderFinalizedBills()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-              <option value="__ALL__">All Types</option>
-              <option value="invoice">Tax Invoice</option>
-              <option value="receiving">Receiving Copy</option>
-            </select>
-          </div>
+        <div class="no-print bg-white p-4 rounded-xl shadow-sm border grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <select id="finalBillsCompanyFilter" onchange="renderFinalizedBills()" class="sm:col-span-2 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50"><option value="__ALL__">All Companies</option></select>
+          <select id="finalBillsStatusFilter" onchange="renderFinalizedBills()" class="p-2.5 border rounded-lg text-sm"><option value="__ALL__">All Status</option><option value="Sent">Sent</option><option value="Paid">Paid</option><option value="Pending">Pending</option></select>
+          <select id="finalBillsModeFilter" onchange="renderFinalizedBills()" class="p-2.5 border rounded-lg text-sm"><option value="__ALL__">All Types</option><option value="invoice">Tax Invoice</option><option value="receiving">Receiving Copy</option></select>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Total Final Bills</p>
-            <p id="fb-total-count" class="text-lg font-bold text-slate-900 mt-1">0 Bills</p>
-          </div>
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Total Billed Amount</p>
-            <p id="fb-total-amt" class="text-lg font-bold text-emerald-600 mt-1">₹0</p>
-          </div>
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Pending / Sent Amount</p>
-            <p id="fb-pending-amt" class="text-lg font-bold text-amber-600 mt-1">₹0</p>
-          </div>
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500 uppercase">Paid Amount</p>
-            <p id="fb-paid-amt" class="text-lg font-bold text-blue-700 mt-1">₹0</p>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500">Total Final Bills</p><p id="fb-total-count" class="text-lg font-bold mt-1">0 Bills</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500">Total Billed</p><p id="fb-total-amt" class="text-lg font-bold text-emerald-600 mt-1">₹0</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500">Pending / Sent</p><p id="fb-pending-amt" class="text-lg font-bold text-amber-600 mt-1">₹0</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500">Paid</p><p id="fb-paid-amt" class="text-lg font-bold text-blue-700 mt-1">₹0</p></div>
         </div>
-
-        <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs">
-              <tr>
-                <th class="p-3">Bill Date</th>
-                <th class="p-3">Bill No</th>
-                <th class="p-3">Type</th>
-                <th class="p-3">Company</th>
-                <th class="p-3">Site</th>
-                <th class="p-3 text-right">LRs</th>
-                <th class="p-3 text-right">Subtotal ₹</th>
-                <th class="p-3 text-right">GST ₹</th>
-                <th class="p-3 text-right">Grand Total ₹</th>
-                <th class="p-3">Status</th>
-                <th class="p-3 no-print">Action</th>
-              </tr>
-            </thead>
+            <thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3">Bill Date</th><th class="p-3">Bill No</th><th class="p-3">Type</th><th class="p-3">Company</th><th class="p-3">Site</th><th class="p-3 text-right">LRs</th><th class="p-3 text-right">Subtotal ₹</th><th class="p-3 text-right">GST ₹</th><th class="p-3 text-right">Grand Total ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr></thead>
             <tbody id="finalBillsTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
@@ -485,24 +313,16 @@
       <!-- Hire Payment Report -->
       <section id="tab-commission" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-2xl font-bold text-slate-900">Hire Payment Report</h2>
-            <p class="text-xs text-slate-500">Select an owner/truck to view all hired LRs, tick the trips you want to pay, and generate or print the owner payment summary.</p>
-          </div>
+          <div><h2 class="text-2xl font-bold text-slate-900">Hire Payment Report</h2><p class="text-xs text-slate-500">Select hired LRs to mark paid or export.</p></div>
           <div class="no-print flex flex-wrap gap-2">
-            <button type="button" onclick="markSelectedHirePaid()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">✓ Mark Selected Paid</button>
-            <button type="button" onclick="exportHirePaymentCSV()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold">Export Selected CSV</button>
-            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold">Print Payment Report</button>
+            <button type="button" onclick="markSelectedHirePaid()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">✓ Mark Selected Paid</button>
+            <button type="button" onclick="exportHirePaymentCSV()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold">Export CSV</button>
+            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Print</button>
           </div>
         </div>
-        <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs">
-              <tr>
-                <th class="p-3 no-print text-center w-10"><input type="checkbox" id="hireSelectAllChk" onchange="toggleAllHireSelect(this.checked)" /></th>
-                <th class="p-3">Date</th><th class="p-3">Invoice / LR</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3">Route</th><th class="p-3 text-right">MT</th><th class="p-3 text-right">Owner Payable ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th>
-              </tr>
-            </thead>
+            <thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3 no-print text-center w-10"><input type="checkbox" id="hireSelectAllChk" onchange="toggleAllHireSelect(this.checked)" /></th><th class="p-3">Date</th><th class="p-3">Invoice / LR</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3">Route</th><th class="p-3 text-right">MT</th><th class="p-3 text-right">Owner Payable ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr></thead>
             <tbody id="hirePaymentTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
@@ -511,110 +331,79 @@
       <!-- Own Truck Report -->
       <section id="tab-owntruck" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-2xl font-bold text-slate-900">Own Truck Report</h2>
-            <p class="text-xs text-slate-500">Own truck LRs, diesel, driver salary &amp; truck expenses.</p>
-          </div>
+          <div><h2 class="text-2xl font-bold text-slate-900">Own Truck Report</h2><p class="text-xs text-slate-500">Own truck LRs, diesel, driver salary &amp; expenses.</p></div>
           <div class="no-print flex flex-wrap gap-2">
-            <button type="button" onclick="markSelectedOwnSettled()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">✓ Mark Selected Settled</button>
-            <button type="button" onclick="exportOwnTruckCSV()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold">Export Selected CSV</button>
-            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold">Print Own Truck Report</button>
+            <button type="button" onclick="markSelectedOwnSettled()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">✓ Mark Selected Settled</button>
+            <button type="button" onclick="exportOwnTruckCSV()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold">Export CSV</button>
+            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Print</button>
           </div>
         </div>
-        <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs">
-              <tr>
-                <th class="p-3 no-print text-center w-10"><input type="checkbox" id="ownSelectAllChk" onchange="toggleAllOwnSelect(this.checked)" /></th>
-                <th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Category</th><th class="p-3">Details / Route</th><th class="p-3 text-right">Income ₹</th><th class="p-3 text-right">Expense ₹</th><th class="p-3">Status</th>
-              </tr>
-            </thead>
+            <thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3 no-print text-center w-10"><input type="checkbox" id="ownSelectAllChk" onchange="toggleAllOwnSelect(this.checked)" /></th><th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Category</th><th class="p-3">Details / Route</th><th class="p-3 text-right">Income ₹</th><th class="p-3 text-right">Expense ₹</th><th class="p-3">Status</th></tr></thead>
             <tbody id="ownTruckTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- Driver Salary -->
+      <!-- Drivers, Diesel, Maintenance, Backup -->
       <section id="tab-drivers" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Driver Salary &amp; Trip Hisheb</h2>
-        <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs">
-              <tr><th class="p-3">Date</th><th class="p-3">Invoice No</th><th class="p-3">Driver</th><th class="p-3">Salary ₹</th><th class="p-3">Advance ₹</th><th class="p-3">Deduction ₹</th><th class="p-3">Net Payable ₹</th><th class="p-3 no-print">Action</th></tr>
-            </thead>
-            <tbody id="driverTable" class="divide-y divide-slate-100"></tbody>
-          </table>
+        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
+          <table class="w-full text-left text-sm"><thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3">Date</th><th class="p-3">Invoice No</th><th class="p-3">Driver</th><th class="p-3">Salary ₹</th><th class="p-3">Advance ₹</th><th class="p-3">Deduction ₹</th><th class="p-3">Net Payable ₹</th><th class="p-3 no-print">Action</th></tr></thead><tbody id="driverTable" class="divide-y divide-slate-100"></tbody></table>
         </div>
       </section>
-
-      <!-- Diesel Expenses -->
       <section id="tab-diesel" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Diesel Expenses</h2>
-        <form id="dieselForm" class="no-print bg-white p-5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <form id="dieselForm" class="no-print bg-white p-5 rounded-xl shadow-sm border grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div><label class="text-xs font-semibold">Date</label><input type="date" id="dDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="dTruck" required placeholder="MH 12 XX 1234" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="dTruck" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           <div><label class="text-xs font-semibold">Litres</label><input type="number" step="0.01" id="dLitre" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <div><label class="text-xs font-semibold">Total Amount (₹)</label><input type="number" step="0.01" id="dAmt" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <button type="submit" class="py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-sm">+ Add Diesel</button>
+          <div><label class="text-xs font-semibold">Amount (₹)</label><input type="number" step="0.01" id="dAmt" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <button type="submit" class="py-2 bg-amber-500 text-slate-900 font-bold rounded-lg text-sm">+ Add Diesel</button>
         </form>
-        <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs">
-              <tr><th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Litres</th><th class="p-3">Amount ₹</th><th class="p-3 no-print">Action</th></tr>
-            </thead>
-            <tbody id="dieselTable" class="divide-y divide-slate-100"></tbody>
-          </table>
+        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
+          <table class="w-full text-left text-sm"><thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Litres</th><th class="p-3">Amount ₹</th><th class="p-3 no-print">Action</th></tr></thead><tbody id="dieselTable" class="divide-y divide-slate-100"></tbody></table>
         </div>
       </section>
-
-      <!-- Truck Maintenance -->
       <section id="tab-maintenance" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Truck Maintenance, Toll &amp; Other Expenses</h2>
-        <form id="maintForm" class="no-print bg-white p-5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <form id="maintForm" class="no-print bg-white p-5 rounded-xl shadow-sm border grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div><label class="text-xs font-semibold">Date</label><input type="date" id="mDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="mTruck" required placeholder="MH 12 XX 1234" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <div><label class="text-xs font-semibold">Expense Type</label><input type="text" id="mDesc" required placeholder="Toll / Tyre / Repair" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="mTruck" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Expense Type</label><input type="text" id="mDesc" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           <div><label class="text-xs font-semibold">Amount (₹)</label><input type="number" step="0.01" id="mAmt" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <button type="submit" class="py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-sm">+ Add Expense</button>
+          <button type="submit" class="py-2 bg-amber-500 text-slate-900 font-bold rounded-lg text-sm">+ Add Expense</button>
         </form>
-        <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs">
-              <tr><th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Description</th><th class="p-3">Amount ₹</th><th class="p-3 no-print">Action</th></tr>
-            </thead>
-            <tbody id="maintTable" class="divide-y divide-slate-100"></tbody>
-          </table>
+        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
+          <table class="w-full text-left text-sm"><thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3">Date</th><th class="p-3">Truck</th><th class="p-3">Description</th><th class="p-3">Amount ₹</th><th class="p-3 no-print">Action</th></tr></thead><tbody id="maintTable" class="divide-y divide-slate-100"></tbody></table>
         </div>
       </section>
-
-      <!-- Backup, Sync & Settings -->
       <section id="tab-backup" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Export, Cloud Sync &amp; AI Scanner Settings</h2>
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-          <h3 class="font-bold text-slate-800">Owner / Admin Login PIN</h3>
+        <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
+          <h3 class="font-bold">Owner / Admin Login PIN</h3>
           <div class="flex flex-wrap gap-2">
             <input type="password" id="newOwnerPin" inputmode="numeric" maxlength="6" placeholder="New 4-6 digit PIN" class="flex-1 min-w-[180px] p-2 border rounded-lg text-sm" />
-            <button type="button" onclick="saveOwnerPin()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 rounded-lg text-sm font-semibold">Update PIN</button>
+            <button type="button" onclick="saveOwnerPin()" class="px-4 py-2 bg-slate-900 text-amber-400 rounded-lg text-sm font-semibold">Update PIN</button>
           </div>
           <p id="pinSaveMsg" class="text-xs font-semibold text-emerald-700"></p>
         </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-          <h3 class="font-bold text-slate-800">Gemini AI Scanner Key</h3>
+        <div class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
+          <h3 class="font-bold">Gemini AI Scanner Key</h3>
           <div class="flex flex-wrap gap-2">
             <input type="password" id="geminiApiKey" placeholder="AIzaSy..." class="flex-1 min-w-[220px] p-2 border rounded-lg text-sm" />
-            <button type="button" onclick="saveGeminiKey()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold">Save API Key</button>
+            <button type="button" onclick="saveGeminiKey()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold">Save API Key</button>
           </div>
           <p id="geminiKeyMsg" class="text-xs font-semibold text-emerald-700"></p>
         </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-          <div id="cloudStatusText" class="text-xs font-semibold text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">Status: Connecting to Firebase Firestore...</div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border space-y-4">
+          <div id="cloudStatusText" class="text-xs font-semibold text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">Status: Connecting...</div>
           <div class="flex flex-wrap gap-3">
-            <button onclick="exportCSV()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold">Export LR to Excel (CSV)</button>
-            <button onclick="downloadFYBackup()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">Download Active FY Backup (.json)</button>
-            <button onclick="downloadBackup()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold">Download Full Backup (.json)</button>
-            <label class="px-4 py-2 bg-amber-500 text-slate-900 rounded-lg text-sm font-semibold cursor-pointer">
-              Restore Backup (.json) <input type="file" accept=".json" onchange="restoreBackup(event)" class="hidden">
-            </label>
+            <button onclick="exportCSV()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold">Export LR CSV</button>
+            <button onclick="downloadFYBackup()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">FY Backup (.json)</button>
+            <button onclick="downloadBackup()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-semibold">Full Backup (.json)</button>
+            <label class="px-4 py-2 bg-amber-500 text-slate-900 rounded-lg text-sm font-semibold cursor-pointer">Restore (.json) <input type="file" accept=".json" onchange="restoreBackup(event)" class="hidden"></label>
           </div>
         </div>
       </section>
@@ -624,15 +413,12 @@
   <!-- Image Modal -->
   <div id="imgModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 no-print" onclick="closeImgModal()">
     <div class="bg-white p-3 rounded-xl max-w-2xl w-full" onclick="event.stopPropagation()">
-      <div class="flex justify-between items-center mb-2">
-        <span class="font-bold text-sm">Saved LR / Invoice Copy</span>
-        <button onclick="closeImgModal()" class="text-slate-600 hover:text-black font-bold px-2">✕</button>
-      </div>
+      <div class="flex justify-between items-center mb-2"><span class="font-bold text-sm">Saved LR / Invoice Copy</span><button onclick="closeImgModal()" class="font-bold px-2">✕</button></div>
       <img id="modalImg" src="" class="w-full max-h-[75vh] object-contain rounded-lg border" />
     </div>
   </div>
 
-  <!-- Firebase & App Logic -->
+  <!-- Firebase Sync (Safe Sanitization + Write Queue) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -651,100 +437,115 @@
     const firestore = getFirestore(app);
     const docRef = doc(firestore, "samartha_data", "main_db");
 
-    window.db = JSON.parse(localStorage.getItem('samartha_db') || '{"lrs":[],"diesel":[],"maint":[],"finalizedBills":[]}');
-    let isRemoteUpdate = false;
+    function sanitizeDB(raw) {
+      const d = raw && typeof raw === 'object' ? raw : {};
+      const cleanArr = (arr) => Array.isArray(arr) ? arr.map(item => {
+        const out = {};
+        Object.entries(item || {}).forEach(([k, v]) => {
+          if (v !== undefined) out[k] = v;
+        });
+        return out;
+      }) : [];
+      return {
+        lrs: cleanArr(d.lrs),
+        diesel: cleanArr(d.diesel),
+        maint: cleanArr(d.maint),
+        finalizedBills: cleanArr(d.finalizedBills),
+        updatedAt: d.updatedAt || 0
+      };
+    }
+
+    window.db = sanitizeDB(JSON.parse(localStorage.getItem('samartha_db') || '{}'));
+    let pendingSave = false;
+    let savingNow = false;
 
     function setSyncStatus(connected, msg) {
       const badge = document.getElementById('syncBadge');
       const statusText = document.getElementById('cloudStatusText');
-      if (connected) {
-        badge.className = "mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold";
-        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Cloud Connected (Live)';
-        statusText.className = "text-xs font-semibold text-emerald-800 bg-emerald-50 p-3 rounded-lg border border-emerald-200";
-        statusText.innerText = "Status: Connected to Firebase Cloud! " + (msg || "Sarva entries automatic sync hot ahet.");
-      } else {
-        badge.className = "mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold";
-        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Offline / Check Firestore';
-        statusText.className = "text-xs font-semibold text-rose-800 bg-rose-50 p-3 rounded-lg border border-rose-200";
+      if (badge) {
+        badge.className = connected
+          ? "mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold"
+          : "mt-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold";
+        badge.innerHTML = connected
+          ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Cloud Connected (Live)'
+          : '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Offline / Check Firestore';
+      }
+      if (statusText) {
+        statusText.className = connected
+          ? "text-xs font-semibold text-emerald-800 bg-emerald-50 p-3 rounded-lg border border-emerald-200"
+          : "text-xs font-semibold text-rose-800 bg-rose-50 p-3 rounded-lg border border-rose-200";
         statusText.innerText = "Status: " + msg;
       }
     }
 
     onSnapshot(docRef, (snap) => {
-      if (snap.exists()) {
-        isRemoteUpdate = true;
-        const data = snap.data();
-        window.db = {
-          lrs: data.lrs || [],
-          diesel: data.diesel || [],
-          maint: data.maint || [],
-          finalizedBills: data.finalizedBills || []
-        };
-        localStorage.setItem('samartha_db', JSON.stringify(window.db));
-        window.renderAll();
-        isRemoteUpdate = false;
-        setSyncStatus(true, "Data live synced from Firebase.");
-      } else {
-        setSyncStatus(true, "Ready! Pahili entry save kara.");
-      }
+      if (!snap.exists()) { setSyncStatus(true, "Ready! Pahili entry save kara."); return; }
+      const remote = sanitizeDB(snap.data());
+      const localTs = Number(window.db.updatedAt) || 0;
+      const remoteTs = Number(remote.updatedAt) || 0;
+      if (pendingSave || savingNow || localTs > remoteTs) return;
+      window.db = remote;
+      localStorage.setItem('samartha_db', JSON.stringify(window.db));
+      if (window.renderAll) window.renderAll();
+      setSyncStatus(true, "Data live synced from Firebase.");
     }, (err) => {
       console.error("Firestore error:", err);
       setSyncStatus(false, "Firebase Firestore chalu kara.");
     });
 
-    window.saveToCloud = async function() {
-      localStorage.setItem('samartha_db', JSON.stringify(window.db));
-      window.renderAll();
-      if (!isRemoteUpdate) {
-        try {
-          await setDoc(docRef, window.db);
-          setSyncStatus(true, "Entry saved to Cloud at " + new Date().toLocaleTimeString());
-        } catch (err) {
-          console.error("Save error:", err);
-          setSyncStatus(false, "Local save zala, Cloud sync error.");
-        }
+    async function flushQueue() {
+      if (savingNow || !pendingSave) return;
+      savingNow = true;
+      pendingSave = false;
+      try {
+        const clean = sanitizeDB(window.db);
+        await setDoc(docRef, clean);
+        setSyncStatus(true, "Saved to Cloud at " + new Date().toLocaleTimeString());
+      } catch (err) {
+        console.error("Save error:", err);
+        setSyncStatus(false, "Local save zala, Cloud sync error.");
+      } finally {
+        savingNow = false;
+        if (pendingSave) flushQueue();
       }
+    }
+
+    window.saveToCloud = function() {
+      window.db.updatedAt = Date.now();
+      window.db = sanitizeDB(window.db);
+      localStorage.setItem('samartha_db', JSON.stringify(window.db));
+      if (window.renderAll) window.renderAll();
+      pendingSave = true;
+      flushQueue();
     };
   </script>
 
+  <!-- Core App Logic -->
   <script>
     const KEY_STORAGE = 'samartha_gemini_api_key';
     const FY_STORAGE = 'samartha_active_fy';
     const PHOTO_DB_NAME = 'samartha_lr_photos_db';
     const PHOTO_STORE = 'photos';
     let currentAttachedImage = null;
+    let currentAttachedMime = 'image/jpeg';
     let editingLrId = null;
     let pnlChart, expChart;
     let totalManualOverride = false;
 
     const SUGGESTION_STORAGE_KEY = 'samartha_lr_suggestions_v1';
-    const BASE_LOCATIONS = [
-      'Bhandarli', 'Ghoteghar', 'Sion', 'Palghar', 'Goregaon', 'Kisan Nagar',
-      'Mundhwa', 'Handewadi', 'Pune', 'Patas', 'Chakan', 'Murbad',
-      'Vikroli', 'CPWD Wadala', 'Shirdhon', 'Rajapuri', 'Khoni',
-      'Mumbai', 'Navi Mumbai', 'Thane', 'Raigad', 'Karnataka'
-    ];
+    const BASE_LOCATIONS = ['Bhandarli','Ghoteghar','Sion','Palghar','Goregaon','Kisan Nagar','Mundhwa','Handewadi','Pune','Patas','Chakan','Murbad','Vikroli','CPWD Wadala','Shirdhon','Rajapuri','Khoni','Mumbai','Navi Mumbai','Thane','Raigad','Karnataka'];
 
     function cleanLocationValue(val = '') {
       const txt = String(val || '').replace(/\s+/g, ' ').trim();
       if (!txt) return '';
-      const matched = BASE_LOCATIONS.find(loc =>
-        new RegExp('\\b' + loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(txt)
-      );
-      if (matched) return matched;
-      return txt.split(',')[0].replace(/\b(dist|tal|pincode|pin|maharashtra|mh)\b.*$/i, '').trim();
+      const matched = BASE_LOCATIONS.find(loc => new RegExp('\\b' + loc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(txt));
+      return matched || txt.split(',')[0].replace(/\b(dist|tal|pincode|pin|maharashtra|mh)\b.*$/i, '').trim();
     }
-
     function cleanPartyValue(val = '') {
-      return String(val || '')
-        .replace(/\b(consignor|consignee|buyer\s*\(bill\s*to\)|ship\s*to|m\/s\.?)\b/gi, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+      return String(val || '').replace(/\b(consignor|consignee|buyer\s*\(bill\s*to\)|ship\s*to|m\/s\.?)\b/gi, '').replace(/\s+/g, ' ').trim();
     }
-
     function normalizeFromToPair(rawFrom, rawTo, rawRoute = '') {
-      let fromVal = rawFrom;
-      let toVal = rawTo;
+      let fromVal = rawFrom, toVal = rawTo;
       if ((!fromVal || !toVal) && rawRoute) {
         const parts = String(rawRoute).split(/\s*(?:-|→|to|->)\s*/i);
         if (!fromVal) fromVal = parts[0] || '';
@@ -755,337 +556,213 @@
       if (fromVal && toVal && fromVal.toLowerCase() === toVal.toLowerCase()) toVal = '';
       return { from: fromVal, to: toVal };
     }
-
     function loadSuggestionStore() {
       try {
         const raw = JSON.parse(localStorage.getItem(SUGGESTION_STORAGE_KEY) || '{}');
-        return {
-          consignor: Array.isArray(raw.consignor) ? raw.consignor : [],
-          consignee: Array.isArray(raw.consignee) ? raw.consignee : [],
-          from: Array.isArray(raw.from) ? raw.from : [],
-          to: Array.isArray(raw.to) ? raw.to : []
-        };
-      } catch (_) {
-        return { consignor: [], consignee: [], from: [], to: [] };
-      }
+        return { consignor: raw.consignor || [], consignee: raw.consignee || [], from: raw.from || [], to: raw.to || [] };
+      } catch (_) { return { consignor: [], consignee: [], from: [], to: [] }; }
     }
-
     function saveSuggestionValues(values = {}) {
       const store = loadSuggestionStore();
-      ['consignor', 'consignee', 'from', 'to'].forEach(field => {
-        const val = field === 'from' || field === 'to'
-          ? cleanLocationValue(values[field] || '')
-          : cleanPartyValue(values[field] || '');
+      ['consignor','consignee','from','to'].forEach(field => {
+        const val = (field === 'from' || field === 'to') ? cleanLocationValue(values[field] || '') : cleanPartyValue(values[field] || '');
         if (!val) return;
         store[field] = [val, ...store[field].filter(x => x.toLowerCase() !== val.toLowerCase())].slice(0, 300);
       });
       localStorage.setItem(SUGGESTION_STORAGE_KEY, JSON.stringify(store));
       renderSuggestionDatalists();
     }
-
     function backfillSuggestionsFromDB() {
-      const lrs = (window.db && Array.isArray(window.db.lrs)) ? window.db.lrs : [];
       const store = loadSuggestionStore();
-      const addUnique = (arr, val) => {
-        if (!val) return;
-        if (!arr.some(x => x.toLowerCase() === val.toLowerCase())) arr.unshift(val);
-      };
-      lrs.forEach(lr => {
+      const addU = (arr, v) => { if (v && !arr.some(x => x.toLowerCase() === v.toLowerCase())) arr.unshift(v); };
+      (window.db?.lrs || []).forEach(lr => {
         const pair = normalizeFromToPair(lr.from, lr.to, lr.route);
-        addUnique(store.consignor, cleanPartyValue(lr.consignor || ''));
-        addUnique(store.consignee, cleanPartyValue(lr.consignee || ''));
-        addUnique(store.from, pair.from);
-        addUnique(store.to, pair.to);
+        addU(store.consignor, cleanPartyValue(lr.consignor || ''));
+        addU(store.consignee, cleanPartyValue(lr.consignee || ''));
+        addU(store.from, pair.from);
+        addU(store.to, pair.to);
       });
       localStorage.setItem(SUGGESTION_STORAGE_KEY, JSON.stringify(store));
       renderSuggestionDatalists();
     }
-
     function renderSuggestionDatalists() {
       const store = loadSuggestionStore();
-      const setOptions = (id, items, defaults = []) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const merged = [];
-        const seen = new Set();
-        [...items, ...defaults].forEach(v => {
-          const clean = String(v || '').trim();
-          if (!clean) return;
-          const k = clean.toLowerCase();
-          if (!seen.has(k)) { seen.add(k); merged.push(clean); }
-        });
+      const setOpts = (id, items, defaults = []) => {
+        const el = document.getElementById(id); if (!el) return;
+        const merged = [], seen = new Set();
+        [...items, ...defaults].forEach(v => { const c = String(v || '').trim(); if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); merged.push(c); } });
         el.innerHTML = merged.map(v => `<option value="${v.replace(/"/g, '&quot;')}"></option>`).join('');
       };
-      setOptions('consignorList', store.consignor, []);
-      setOptions('consigneeList', store.consignee, []);
-      setOptions('fromLocationsList', store.from, BASE_LOCATIONS);
-      setOptions('toLocationsList', store.to, BASE_LOCATIONS);
-    }
-
-    function getFYFromDate(dateStr) {
-      if (!dateStr) return getCurrentDefaultFY();
-      const m = String(dateStr).match(/^(\d{4})-(\d{2})/);
-      if (!m) return getCurrentDefaultFY();
-      const year = parseInt(m[1], 10);
-      const month = parseInt(m[2], 10);
-      const startYear = month >= 4 ? year : year - 1;
-      return `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`;
+      setOpts('consignorList', store.consignor); setOpts('consigneeList', store.consignee);
+      setOpts('fromLocationsList', store.from, BASE_LOCATIONS); setOpts('toLocationsList', store.to, BASE_LOCATIONS);
     }
 
     function getCurrentDefaultFY() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth() + 1;
-      const startYear = m >= 4 ? y : y - 1;
-      return `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`;
+      const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
+      const start = m >= 4 ? y : y - 1;
+      return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
     }
-
+    function getFYFromDate(d) {
+      const m = String(d || '').match(/^(\d{4})-(\d{2})/);
+      if (!m) return getCurrentDefaultFY();
+      const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), start = mo >= 4 ? y : y - 1;
+      return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+    }
     function getActiveFY() { return localStorage.getItem(FY_STORAGE) || getCurrentDefaultFY(); }
-    function matchesActiveFY(record) {
-      const activeFY = getActiveFY();
-      if (activeFY === '__ALL__') return true;
-      return (record.fy || getFYFromDate(record.date)) === activeFY;
-    }
+    function matchesActiveFY(r) { const fy = getActiveFY(); return fy === '__ALL__' || (r.fy || getFYFromDate(r.date)) === fy; }
     function getFilteredList(col) { return ((window.db && window.db[col]) || []).filter(matchesActiveFY); }
+    function updateFYBadge() {
+      const fy = getActiveFY();
+      const b = document.getElementById('dashFyBadge'); if (b) b.innerText = fy === '__ALL__' ? 'All Financial Years' : `FY ${fy}`;
+      const s = document.getElementById('fySelector'); if (s && s.value !== fy) s.value = fy;
+    }
     function onFinancialYearChange() {
-      const sel = document.getElementById('fySelector');
-      if (!sel) return;
-      localStorage.setItem(FY_STORAGE, sel.value);
+      localStorage.setItem(FY_STORAGE, document.getElementById('fySelector').value);
       updateFYBadge();
-      const savedKey = localStorage.getItem(KEY_STORAGE) || '';
-      const keyInp = document.getElementById('geminiApiKey');
-      if (keyInp && savedKey) keyInp.value = savedKey;
       if (window.renderAll) window.renderAll();
     }
-    function updateFYBadge() {
-      const badge = document.getElementById('dashFyBadge');
-      const activeFY = getActiveFY();
-      if (badge) badge.innerText = activeFY === '__ALL__' ? 'All Financial Years' : `FY ${activeFY}`;
-      const sel = document.getElementById('fySelector');
-      if (sel && sel.value !== activeFY) sel.value = activeFY;
-    }
 
+    // IndexedDB Photos
     function openPhotoDB() {
-      return new Promise((resolve, reject) => {
+      return new Promise((res, rej) => {
         const req = indexedDB.open(PHOTO_DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains(PHOTO_STORE)) req.result.createObjectStore(PHOTO_STORE);
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(PHOTO_STORE)) req.result.createObjectStore(PHOTO_STORE); };
+        req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
       });
     }
     async function savePhotoToDB(id, dataUrl) {
       if (!dataUrl) return;
       const db = await openPhotoDB();
-      return new Promise((resolve, reject) => {
+      return new Promise((res, rej) => {
         const tx = db.transaction(PHOTO_STORE, 'readwrite');
         tx.objectStore(PHOTO_STORE).put(dataUrl, String(id));
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
       });
     }
     async function getPhotoFromDB(id) {
       const db = await openPhotoDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(PHOTO_STORE, 'readonly');
-        const req = tx.objectStore(PHOTO_STORE).get(String(id));
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
+      return new Promise((res, rej) => {
+        const req = db.transaction(PHOTO_STORE, 'readonly').objectStore(PHOTO_STORE).get(String(id));
+        req.onsuccess = () => res(req.result || null); req.onerror = () => rej(req.error);
       });
     }
     async function deletePhotoFromDB(id) {
       try { const db = await openPhotoDB(); db.transaction(PHOTO_STORE, 'readwrite').objectStore(PHOTO_STORE).delete(String(id)); } catch (_) {}
     }
 
-
+    // OCR & Gemini Scan
     function extractInvoiceFieldsFromText(rawText) {
       const text = String(rawText || '').replace(/\r/g, '\n');
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-      const joined = lines.join(' ');
-
-      // Invoice No
-      let invoiceNo = '';
       const invMatch = text.match(/(?:invoice|inv|bill|lr|challan|memo)\s*(?:no\.?|number|#|:)?\s*([A-Z0-9\-\/]{3,25})/i);
-      if (invMatch) invoiceNo = invMatch[1].trim();
-
-      // Date (YYYY-MM-DD or DD/MM/YYYY or DD-MM-YYYY)
       let date = '';
-      const isoMatch = text.match(/\b(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])\b/);
-      if (isoMatch) {
-        date = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-      } else {
-        const dmyMatch = text.match(/\b(0[1-9]|[12]\d|3[01])[-\/.](0[1-9]|1[0-2])[-\/.](20\d{2}|\d{2})\b/);
-        if (dmyMatch) {
-          const y = dmyMatch[3].length === 2 ? '20' + dmyMatch[3] : dmyMatch[3];
-          date = `${y}-${dmyMatch[2]}-${dmyMatch[1]}`;
-        }
+      const iso = text.match(/\b(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])\b/);
+      if (iso) date = `${iso[1]}-${iso[2]}-${iso[3]}`;
+      else {
+        const dmy = text.match(/\b(0[1-9]|[12]\d|3[01])[-\/.](0[1-9]|1[0-2])[-\/.](20\d{2}|\d{2})\b/);
+        if (dmy) date = `${dmy[3].length === 2 ? '20' + dmy[3] : dmy[3]}-${dmy[2]}-${dmy[1]}`;
       }
-
-      // Truck / Vehicle No (MH 12 XX 1234)
-      let truck = '';
       const truckMatch = text.match(/\b([A-Z]{2}\s*\d{1,2}\s*[A-Z]{1,3}\s*\d{3,4})\b/i);
-      if (truckMatch) truck = truckMatch[1].toUpperCase().replace(/\s+/g, ' ').trim();
-
-      // Weight (MT)
-      let weight = 0;
-      const wtMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:MT|M\.T\.?|TON|TONS|TONNES)\b/i);
-      if (wtMatch) weight = parseFloat(wtMatch[1]) || 0;
-
-      // Bill To (Consignor) & Ship To (Consignee)
-      let consignor = '';
-      let consignee = '';
-      const billToMatch = text.match(/(?:buyer\s*\(?bill\s*to\)?|bill\s*to|consignor|supplier|seller|from\s*party)[:\s\-]+([^\n,|]+)/i);
-      const shipToMatch = text.match(/(?:consignee\s*\(?ship\s*to\)?|ship(?:ped)?\s*to|consignee|receiver)[:\s\-]+([^\n,|]+)/i);
-      if (billToMatch) consignor = cleanPartyValue(billToMatch[1]);
-      if (shipToMatch) consignee = cleanPartyValue(shipToMatch[1]);
-
-      // Party / Company
-      let party = '';
-      const partyMatch = text.match(/(?:B\s*G\s*SHIRKE[^\n]*|SHREE\s*CEMENT[^\n]*|ULTRATECH[^\n]*|DALMIA[^\n]*|JK\s*CEMENT[^\n]*|APL\s*APOLLO[^\n]*|VISAKA[^\n]*|SAHYADRI[^\n]*)/i);
-      if (partyMatch) party = cleanPartyValue(partyMatch[0]);
-      if (!consignee && party) consignee = party;
-
-      // From / To
-      let from = '';
-      let to = '';
-      const fromMatch = text.match(/(?:from|origin|loading|dispatch(?:ed)?\s*from)[:\s\-]+([^\n,|]+)/i);
-      const toMatch = text.match(/(?:to|dest(?:ination)?|unloading|site|ship\s*to)[:\s\-]+([^\n,|]+)/i);
-      if (fromMatch) from = fromMatch[1].trim();
-      if (toMatch) to = toMatch[1].trim();
-      const pair = normalizeFromToPair(from, to, joined);
-
-      // Total / Freight Amount
-      let total = 0;
-      const amtMatch = text.match(/(?:grand\s*total|total\s*freight|freight|amount|net\s*amount|payable)[:\s₹Rs\.]*([0-9,]+(?:\.\d{1,2})?)/i);
-      if (amtMatch) total = parseFloat(amtMatch[1].replace(/,/g, '')) || 0;
-
-      return { invoiceNo, date, truck, party, consignor, consignee, from: pair.from || from, to: pair.to || to, weight, total };
+      const wtMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:MT|M\.T\.?|TON|TONS)\b/i);
+      const billToMatch = text.match(/(?:buyer\s*\(?bill\s*to\)?|bill\s*to|consignor|supplier)[:\s\-]+([^\n,|]+)/i);
+      const shipToMatch = text.match(/(?:consignee\s*\(?ship\s*to\)?|ship(?:ped)?\s*to|consignee)[:\s\-]+([^\n,|]+)/i);
+      const partyMatch = text.match(/(?:B\s*G\s*SHIRKE[^\n]*|SHREE\s*CEMENT[^\n]*|ULTRATECH[^\n]*|DALMIA[^\n]*|JK\s*CEMENT[^\n]*|APL\s*APOLLO[^\n]*)/i);
+      const fromMatch = text.match(/(?:from|origin|loading)[:\s\-]+([^\n,|]+)/i);
+      const toMatch = text.match(/(?:to|dest(?:ination)?|unloading|site)[:\s\-]+([^\n,|]+)/i);
+      const amtMatch = text.match(/(?:grand\s*total|total\s*freight|freight|amount|payable)[:\s₹Rs\.]*([0-9,]+(?:\.\d{1,2})?)/i);
+      const pair = normalizeFromToPair(fromMatch?.[1] || '', toMatch?.[1] || '', lines.join(' '));
+      return {
+        invoiceNo: invMatch?.[1]?.trim() || '',
+        date,
+        truck: truckMatch ? truckMatch[1].toUpperCase().replace(/\s+/g, ' ').trim() : '',
+        party: partyMatch ? cleanPartyValue(partyMatch[0]) : '',
+        consignor: billToMatch ? cleanPartyValue(billToMatch[1]) : '',
+        consignee: shipToMatch ? cleanPartyValue(shipToMatch[1]) : '',
+        from: pair.from,
+        to: pair.to,
+        weight: wtMatch ? parseFloat(wtMatch[1]) || 0 : 0,
+        total: amtMatch ? parseFloat(amtMatch[1].replace(/,/g, '')) || 0 : 0
+      };
     }
 
     function applyScannedDataToForm(data) {
       if (!data) return;
-      const cnor = cleanPartyValue(data.billTo || data.consignor || data.buyer || data.supplier || data.fromParty || '');
+      const cnor = cleanPartyValue(data.billTo || data.consignor || data.buyer || '');
       const cnee = cleanPartyValue(data.shipTo || data.consignee || data.party || '');
-      if (data.date && document.getElementById('lrDate')) document.getElementById('lrDate').value = data.date;
-      if (data.invoiceNo && document.getElementById('lrInvoiceNo')) document.getElementById('lrInvoiceNo').value = data.invoiceNo;
-      if (data.truck && document.getElementById('lrTruck')) document.getElementById('lrTruck').value = data.truck.toUpperCase();
-      if (data.party && document.getElementById('lrParty')) document.getElementById('lrParty').value = cleanPartyValue(data.party);
-      if (cnor && document.getElementById('lrConsignor')) document.getElementById('lrConsignor').value = cnor;
-      if (cnee && document.getElementById('lrConsignee')) document.getElementById('lrConsignee').value = cnee;
-      if (data.from && document.getElementById('lrFrom')) document.getElementById('lrFrom').value = data.from;
-      if (data.to && document.getElementById('lrTo')) document.getElementById('lrTo').value = data.to;
-      if (data.weight && Number(data.weight) > 0 && document.getElementById('lrWeight')) {
-        document.getElementById('lrWeight').value = Number(data.weight);
-      }
-      if (data.total && Number(data.total) > 0 && document.getElementById('lrTotal')) {
-        totalManualOverride = true;
-        document.getElementById('lrTotal').value = Number(data.total).toFixed(2);
-      }
-      calcLR(false, !(data.total && Number(data.total) > 0));
+      if (data.date) lrDate.value = data.date;
+      if (data.invoiceNo) lrInvoiceNo.value = data.invoiceNo;
+      if (data.truck) lrTruck.value = String(data.truck).toUpperCase();
+      if (data.party) lrParty.value = cleanPartyValue(data.party);
+      if (cnor) lrConsignor.value = cnor;
+      if (cnee) lrConsignee.value = cnee;
+      if (data.from) lrFrom.value = cleanLocationValue(data.from) || data.from;
+      if (data.to) lrTo.value = cleanLocationValue(data.to) || data.to;
+      if (Number(data.weight) > 0) lrWeight.value = Number(data.weight);
+      if (Number(data.total) > 0) { totalManualOverride = true; lrTotal.value = Number(data.total).toFixed(2); }
+      calcLR(false, !(Number(data.total) > 0));
     }
 
     async function runOCRScan() {
       const statusEl = document.getElementById('scan-status');
-      if (!currentAttachedImage) {
-        alert('Adhi LR / Invoice cha photo upload kara.');
-        return;
-      }
-      if (typeof Tesseract === 'undefined') {
-        statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = 'Tesseract OCR library load zali nahi (internet check kara).';
-        return;
-      }
+      if (!currentAttachedImage) return alert('Adhi LR / Invoice cha photo upload kara.');
+      if (typeof Tesseract === 'undefined') return alert('Tesseract OCR load zali nahi.');
       try {
         statusEl.className = 'text-sm font-semibold text-blue-700';
         statusEl.textContent = '🔍 Free OCR scanning chalu ahe...';
         const res = await Tesseract.recognize(currentAttachedImage, 'eng', {
-          logger: m => {
-            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-              statusEl.textContent = `🔍 OCR Scan: ${Math.round(m.progress * 100)}%`;
-            }
-          }
+          logger: m => { if (m.status === 'recognizing text' && typeof m.progress === 'number') statusEl.textContent = `🔍 OCR Scan: ${Math.round(m.progress * 100)}%`; }
         });
-        const text = (res && res.data && res.data.text) || '';
-        const parsed = extractInvoiceFieldsFromText(text);
-        applyScannedDataToForm(parsed);
+        applyScannedDataToForm(extractInvoiceFieldsFromText(res?.data?.text || ''));
         statusEl.className = 'text-sm font-semibold text-emerald-700';
-        statusEl.textContent = '✓ OCR Scan purna! Fields auto-fill zale ahet (ekda check kara).';
+        statusEl.textContent = '✓ OCR Scan purna! Fields auto-fill zale ahet.';
       } catch (err) {
-        console.error('OCR error:', err);
         statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = 'OCR Scan fail zala: ' + (err.message || 'Try again or use Gemini AI.');
+        statusEl.textContent = 'OCR Scan fail: ' + (err.message || 'Try again.');
       }
     }
 
     async function runGeminiScan() {
       const statusEl = document.getElementById('scan-status');
       const apiKey = (localStorage.getItem(KEY_STORAGE) || document.getElementById('geminiApiKey')?.value || '').trim();
-      if (!currentAttachedImage) {
-        alert('Adhi LR / Invoice cha photo upload kara.');
-        return;
-      }
-      if (!apiKey) {
-        alert('Export & Sync tab madhe Gemini API Key save kara, kinva Free OCR Scan vapra.');
-        return;
-      }
-      const GEMINI_SCAN_MODELS = [
-        'gemini-3.5-flash-lite',
-        'gemini-2.5-flash-lite',
-        'gemini-2.5-flash',
-        'gemini-2.0-flash'
-      ];
+      if (!currentAttachedImage) return alert('Adhi LR / Invoice cha photo upload kara.');
+      if (!apiKey) return alert('Export & Sync madhe Gemini API Key save kara kinva Free OCR Scan vapra.');
+      const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
       try {
         statusEl.className = 'text-sm font-semibold text-emerald-700';
         statusEl.textContent = '✨ Gemini AI scan karat ahe...';
-        const base64Data = currentAttachedImage.split(',')[1] || '';
+        const base64Data = (currentAttachedImage.split(',')[1] || '').trim();
         const payload = {
           contents: [{
             parts: [
-              { text: 'Extract transport LR/invoice fields as strict JSON only: {"invoiceNo":"","date":"YYYY-MM-DD","truck":"","party":"","consignor":"","consignee":"","billTo":"","shipTo":"","from":"","to":"","weight":0,"total":0}. IMPORTANT: Map "Buyer (Bill to)" / "Bill To" to both "billTo" and "consignor", and map "Consignee (Ship to)" / "Ship To" to both "shipTo" and "consignee". No markdown.' },
-              { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+              { text: 'Return strict JSON only: {"invoiceNo":"","date":"YYYY-MM-DD","truck":"","party":"","consignor":"","consignee":"","billTo":"","shipTo":"","from":"","to":"","weight":0,"total":0}.' },
+              { inlineData: { mimeType: currentAttachedMime || 'image/jpeg', data: base64Data } }
             ]
           }]
         };
-
-        let parsed = null;
-        let lastErr = '';
-        for (const modelName of GEMINI_SCAN_MODELS) {
+        let parsed = null, lastErr = '';
+        for (const m of models) {
           try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const resp = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
             });
             const json = await resp.json();
-            if (!resp.ok) {
-              lastErr = json?.error?.message || `HTTP ${resp.status}`;
-              continue;
-            }
-            const rawOut = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const cleanJson = rawOut.replace(/```json|```/gi, '').trim();
-            parsed = JSON.parse(cleanJson);
+            if (!resp.ok) { lastErr = json?.error?.message || `HTTP ${resp.status}`; continue; }
+            const txt = (json?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/gi, '').trim();
+            parsed = JSON.parse(txt);
             break;
-          } catch (modelErr) {
-            lastErr = modelErr.message || 'Model call failed';
-          }
+          } catch (e) { lastErr = e.message || 'Error'; }
         }
-
         if (!parsed) {
           statusEl.className = 'text-sm font-semibold text-amber-700';
-          statusEl.textContent = '⚠️ Gemini models unavailable (' + lastErr + '). Free OCR Scan chalu karat ahe...';
-          await runOCRScan();
-          return;
+          statusEl.textContent = '⚠️ Gemini unavailable (' + lastErr + '). Running Free OCR...';
+          return runOCRScan();
         }
-
         applyScannedDataToForm(parsed);
         statusEl.className = 'text-sm font-semibold text-emerald-700';
-        statusEl.textContent = '✓ Gemini AI Scan purna! Fields auto-fill zale ahet.';
+        statusEl.textContent = '✓ Gemini AI Scan purna!';
       } catch (err) {
-        console.error('Gemini scan error:', err);
         statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = 'Gemini AI Scan fail zala: ' + (err.message || 'Try Free OCR Scan.');
+        statusEl.textContent = 'Gemini AI Scan fail: ' + (err.message || 'Try Free OCR.');
       }
     }
 
@@ -1096,88 +773,62 @@
     }
 
     function handleMobileInvoiceUpload(event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event.target.files?.[0];
       if (!file) return;
       if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-        document.getElementById('scan-preview-img').src = '';
+        currentAttachedImage = null;
         document.getElementById('scan-preview-container').classList.remove('hidden');
-        const statusEl = document.getElementById('scan-status');
-        statusEl.className = 'text-sm font-semibold text-amber-700';
-        statusEl.textContent = `PDF selected: ${file.name}. Use JPG/PNG photo for OCR.`;
+        document.getElementById('scan-status').textContent = `PDF selected: ${file.name}. Use JPG/PNG photo for OCR.`;
         event.target.value = '';
         return;
       }
-      handleImageUpload(event);
-      event.target.value = '';
-    }
-
-    function handleImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxW = 700;
+          const maxW = 900;
           let w = img.width, h = img.height;
           if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          currentAttachedImage = canvas.toDataURL('image/jpeg', 0.55);
+          currentAttachedMime = 'image/jpeg';
+          currentAttachedImage = canvas.toDataURL('image/jpeg', 0.65);
           document.getElementById('scan-preview-img').src = currentAttachedImage;
           document.getElementById('scan-preview-container').classList.remove('hidden');
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+      event.target.value = '';
     }
 
     function clearScanPreview() {
       currentAttachedImage = null;
-      const inp = document.getElementById('scan-input');
-      if (inp) inp.value = '';
+      const inp = document.getElementById('scan-input'); if (inp) inp.value = '';
       document.getElementById('scan-preview-container').classList.add('hidden');
     }
 
     async function viewScanCopy(id) {
       const photo = await getPhotoFromDB(id);
-      if (photo) {
-        document.getElementById('modalImg').src = photo;
-        document.getElementById('imgModal').classList.remove('hidden');
-      } else {
-        alert('Photo copy is stored locally on the device where it was uploaded.');
-      }
+      if (photo) { document.getElementById('modalImg').src = photo; document.getElementById('imgModal').classList.remove('hidden'); }
+      else alert('Photo copy is stored on the device where it was uploaded.');
     }
     function closeImgModal() { document.getElementById('imgModal').classList.add('hidden'); }
 
-    function editLR(id, focusDriver = false) {
-      const lr = (window.db.lrs || []).find(x => x.id === id);
+    function editLR(id) {
+      const lr = (window.db?.lrs || []).find(x => x.id === id);
       if (!lr) return;
       editingLrId = lr.id;
-      lrDate.value = lr.date || '';
-      lrInvoiceNo.value = lr.invoiceNo || lr.no || '';
-      lrTruck.value = lr.truck || '';
-      lrParty.value = lr.party || '';
-      lrConsignor.value = lr.consignor || '';
-      lrConsignee.value = lr.consignee || '';
-      if (lr.from || lr.to) { lrFrom.value = lr.from || ''; lrTo.value = lr.to || ''; }
-      else { const parts = (lr.route || '').split(' - '); lrFrom.value = parts[0] || ''; lrTo.value = parts.slice(1).join(' - ') || ''; }
-      lrWeight.value = lr.weight || 0;
-      lrRate.value = lr.rate || 0;
-      lrShort.value = lr.short || 0;
-      lrType.value = lr.type || 'own';
-      lrOwnerRate.value = lr.ownerRate || 0;
-      lrOwnFreight.value = lr.ownFreight || lr.total || 0;
-      lrHiredFreight.value = lr.hiredFreight || 0;
+      lrDate.value = lr.date || ''; lrInvoiceNo.value = lr.invoiceNo || lr.no || ''; lrTruck.value = lr.truck || '';
+      lrParty.value = lr.party || ''; lrConsignor.value = lr.consignor || ''; lrConsignee.value = lr.consignee || '';
+      lrFrom.value = lr.from || ''; lrTo.value = lr.to || '';
+      lrWeight.value = lr.weight || 0; lrRate.value = lr.rate || 0; lrShort.value = lr.short || 0;
+      lrType.value = lr.type || 'own'; lrOwnerRate.value = lr.ownerRate || 0;
+      lrOwnFreight.value = lr.ownFreight || lr.total || 0; lrHiredFreight.value = lr.hiredFreight || 0;
       lrComm.value = (Number(lr.comm) || 0).toFixed(2);
-      lrBillNo.value = lr.billNo || '';
-      lrBillDate.value = lr.billDate || '';
-      lrBillStatus.value = lr.billStatus || 'Pending';
-      lrDriver.value = lr.driver || '';
-      lrDrvSal.value = lr.drvSal || 0;
-      lrDrvAdv.value = lr.drvAdv || 0;
-      lrDrvDed.value = lr.drvDed || 0;
+      lrBillNo.value = lr.billNo || ''; lrBillDate.value = lr.billDate || ''; lrBillStatus.value = lr.billStatus || 'Pending';
+      lrDriver.value = lr.driver || ''; lrDrvSal.value = lr.drvSal || 0; lrDrvAdv.value = lr.drvAdv || 0; lrDrvDed.value = lr.drvDed || 0;
       totalManualOverride = true;
       toggleHired();
       lrTotal.value = (Number(lr.total) || 0).toFixed(2);
@@ -1191,8 +842,7 @@
     function cancelEditLR() {
       editingLrId = null;
       document.getElementById('lrForm').reset();
-      clearScanPreview();
-      toggleHired();
+      clearScanPreview(); toggleHired();
       document.getElementById('editBanner').classList.add('hidden');
       document.getElementById('lrSubmitBtn').innerText = '+ Save LR Entry';
       document.getElementById('lrCancelBtn').classList.add('hidden');
@@ -1206,17 +856,17 @@
     function switchTab(id) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + id).classList.remove('hidden');
-      document.getElementById('btn-' + id).classList.add('active');
+      document.getElementById('tab-' + id)?.classList.remove('hidden');
+      document.getElementById('btn-' + id)?.classList.add('active');
       if (id === 'dashboard') renderAll();
-      if (id === 'billing' && typeof window.renderCompanyBilling === 'function') renderCompanyBilling();
-      if (id === 'finalbills' && typeof window.renderFinalizedBills === 'function') renderFinalizedBills();
-      if (id === 'owntruck' && typeof window.renderOwnTruckReport === 'function') renderOwnTruckReport();
-      if (id === 'commission' && typeof window.renderHirePaymentReport === 'function') renderHirePaymentReport();
+      if (id === 'billing') renderCompanyBilling();
+      if (id === 'finalbills') renderFinalizedBills();
+      if (id === 'owntruck') renderOwnTruckReport();
+      if (id === 'commission') renderHirePaymentReport();
     }
 
     function toggleHired() {
-      const isHired = document.getElementById('lrType').value === 'hired';
+      const isHired = lrType.value === 'hired';
       document.querySelectorAll('.hired-field').forEach(el => el.classList.toggle('hidden', !isHired));
       document.querySelectorAll('.own-field').forEach(el => el.classList.toggle('hidden', isHired));
       document.getElementById('driverBox').classList.toggle('hidden', isHired);
@@ -1225,61 +875,37 @@
 
     function onTotalFreightManualInput() {
       totalManualOverride = true;
-      const isHired = document.getElementById('lrType').value === 'hired';
-      const total = parseFloat(document.getElementById('lrTotal').value) || 0;
-      const hFreight = parseFloat(document.getElementById('lrHiredFreight')?.value) || 0;
-      if (document.getElementById('lrComm')) {
-        document.getElementById('lrComm').value = isHired ? Math.max(0, total - hFreight).toFixed(2) : '0.00';
-      }
+      const isHired = lrType.value === 'hired';
+      const total = parseFloat(lrTotal.value) || 0;
+      const hFreight = parseFloat(lrHiredFreight?.value) || 0;
+      if (lrComm) lrComm.value = isHired ? Math.max(0, total - hFreight).toFixed(2) : '0.00';
     }
 
     function calcLR(manualFreight = false, fromRateOrWeight = false) {
-      const w = parseFloat(document.getElementById('lrWeight').value) || 0;
-      const r = parseFloat(document.getElementById('lrRate').value) || 0;
-      const s = parseFloat(document.getElementById('lrShort').value) || 0;
-      const totalEl = document.getElementById('lrTotal');
-      let total = parseFloat(totalEl.value) || 0;
-      if (fromRateOrWeight || !totalManualOverride) {
-        total = Math.max(0, (w * r) - s);
-        totalEl.value = total.toFixed(2);
-      }
-      const isHired = document.getElementById('lrType').value === 'hired';
-      const ownFreightEl = document.getElementById('lrOwnFreight');
-      const hiredFreightEl = document.getElementById('lrHiredFreight');
-      const or = parseFloat(document.getElementById('lrOwnerRate').value) || 0;
+      const w = parseFloat(lrWeight.value) || 0;
+      const r = parseFloat(lrRate.value) || 0;
+      const s = parseFloat(lrShort.value) || 0;
+      let total = parseFloat(lrTotal.value) || 0;
+      if (fromRateOrWeight || !totalManualOverride) { total = Math.max(0, (w * r) - s); lrTotal.value = total.toFixed(2); }
+      const isHired = lrType.value === 'hired';
+      const or = parseFloat(lrOwnerRate.value) || 0;
       if (!isHired) {
-        if (!manualFreight && ownFreightEl && (!ownFreightEl.value || parseFloat(ownFreightEl.value) === 0)) ownFreightEl.value = total.toFixed(2);
-        if (document.getElementById('lrComm')) document.getElementById('lrComm').value = '0.00';
+        if (!manualFreight && (!lrOwnFreight.value || parseFloat(lrOwnFreight.value) === 0)) lrOwnFreight.value = total.toFixed(2);
+        lrComm.value = '0.00';
       } else {
-        if (!manualFreight && or > 0 && w > 0 && hiredFreightEl) hiredFreightEl.value = (w * or).toFixed(2);
-        const hFreight = parseFloat(hiredFreightEl?.value) || 0;
-        if (document.getElementById('lrComm')) document.getElementById('lrComm').value = Math.max(0, total - hFreight).toFixed(2);
+        if (!manualFreight && or > 0 && w > 0) lrHiredFreight.value = (w * or).toFixed(2);
+        lrComm.value = Math.max(0, total - (parseFloat(lrHiredFreight.value) || 0)).toFixed(2);
       }
-      const sal = parseFloat(document.getElementById('lrDrvSal').value) || 0;
-      const adv = parseFloat(document.getElementById('lrDrvAdv').value) || 0;
-      const ded = parseFloat(document.getElementById('lrDrvDed').value) || 0;
-      document.getElementById('lrDrvNet').value = (sal - adv - ded).toFixed(2);
+      lrDrvNet.value = ((parseFloat(lrDrvSal.value) || 0) - (parseFloat(lrDrvAdv.value) || 0) - (parseFloat(lrDrvDed.value) || 0)).toFixed(2);
     }
 
     document.getElementById('lrForm').addEventListener('submit', async e => {
       e.preventDefault();
       const isEdit = editingLrId !== null;
       const id = isEdit ? editingLrId : Date.now();
-      let existingPhotoFlag = false;
-      let existingFinalized = false;
-      let existingFinalizedBillId = undefined;
-      if (isEdit) {
-        const prev = (window.db.lrs || []).find(x => x.id === id);
-        if (prev) {
-          existingPhotoFlag = Boolean(prev.hasPhoto);
-          existingFinalized = Boolean(prev.isFinalized);
-          existingFinalizedBillId = prev.finalizedBillId;
-        }
-      }
-      let hasPhoto = existingPhotoFlag;
-      if (currentAttachedImage) {
-        try { await savePhotoToDB(id, currentAttachedImage); hasPhoto = true; } catch (_) {}
-      }
+      const prev = isEdit ? (window.db.lrs || []).find(x => x.id === id) : null;
+      let hasPhoto = Boolean(prev?.hasPhoto);
+      if (currentAttachedImage) { try { await savePhotoToDB(id, currentAttachedImage); hasPhoto = true; } catch (_) {} }
       const invVal = lrInvoiceNo.value.trim();
       const cleanConsignor = cleanPartyValue(lrConsignor.value);
       const cleanConsignee = cleanPartyValue(lrConsignee.value);
@@ -1290,60 +916,55 @@
 
       const record = {
         id, fy: getFYFromDate(lrDate.value), date: lrDate.value, no: invVal, invoiceNo: invVal,
-        truck: lrTruck.value, party: lrParty.value, consignor: cleanConsignor, consignee: cleanConsignee,
-        from: cleanFrom, to: cleanTo, route: `${cleanFrom} - ${cleanTo}`,
-        weight: +lrWeight.value, rate: +lrRate.value, short: +lrShort.value,
-        type: lrType.value, ownerRate: +lrOwnerRate.value, ownFreight: +lrOwnFreight.value,
-        hiredFreight: +lrHiredFreight.value, comm: +lrComm.value, total: +lrTotal.value,
-        billNo: lrBillNo.value, billDate: lrBillDate.value, billStatus: lrBillStatus.value,
-        isFinalized: existingFinalized, finalizedBillId: existingFinalizedBillId,
-        driver: lrDriver.value, drvSal: +lrDrvSal.value, drvAdv: +lrDrvAdv.value, drvDed: +lrDrvDed.value, drvNet: +lrDrvNet.value,
-        hasPhoto
+        truck: lrTruck.value.trim().toUpperCase(), party: lrParty.value.trim(),
+        consignor: cleanConsignor, consignee: cleanConsignee, from: cleanFrom, to: cleanTo,
+        route: `${cleanFrom} - ${cleanTo}`,
+        weight: +lrWeight.value || 0, rate: +lrRate.value || 0, short: +lrShort.value || 0,
+        type: lrType.value, ownerRate: +lrOwnerRate.value || 0, ownFreight: +lrOwnFreight.value || 0,
+        hiredFreight: +lrHiredFreight.value || 0, comm: +lrComm.value || 0, total: +lrTotal.value || 0,
+        billNo: lrBillNo.value.trim(), billDate: lrBillDate.value, billStatus: lrBillStatus.value || 'Pending',
+        isFinalized: Boolean(prev?.isFinalized), finalizedBillId: prev?.finalizedBillId ?? null,
+        hirePaid: Boolean(prev?.hirePaid), ownSettled: Boolean(prev?.ownSettled),
+        driver: lrDriver.value.trim(), drvSal: +lrDrvSal.value || 0, drvAdv: +lrDrvAdv.value || 0,
+        drvDed: +lrDrvDed.value || 0, drvNet: +lrDrvNet.value || 0, hasPhoto
       };
-
       if (isEdit) {
         const idx = (window.db.lrs || []).findIndex(x => x.id === id);
         if (idx !== -1) window.db.lrs[idx] = record;
         cancelEditLR();
       } else {
         window.db.lrs.unshift(record);
-        e.target.reset();
-        clearScanPreview();
-        toggleHired();
+        e.target.reset(); clearScanPreview(); toggleHired();
       }
       saveDB();
     });
 
     document.getElementById('dieselForm').addEventListener('submit', e => {
       e.preventDefault();
-      window.db.diesel.unshift({ id: Date.now(), fy: getFYFromDate(dDate.value), date: dDate.value, truck: dTruck.value, litre: +dLitre.value, amt: +dAmt.value });
+      window.db.diesel.unshift({ id: Date.now(), fy: getFYFromDate(dDate.value), date: dDate.value, truck: dTruck.value.trim().toUpperCase(), litre: +dLitre.value || 0, amt: +dAmt.value || 0, settled: false });
       e.target.reset(); saveDB();
     });
 
     document.getElementById('maintForm').addEventListener('submit', e => {
       e.preventDefault();
-      window.db.maint.unshift({ id: Date.now(), fy: getFYFromDate(mDate.value), date: mDate.value, truck: mTruck.value, desc: mDesc.value, amt: +mAmt.value });
+      window.db.maint.unshift({ id: Date.now(), fy: getFYFromDate(mDate.value), date: mDate.value, truck: mTruck.value.trim().toUpperCase(), desc: mDesc.value.trim(), amt: +mAmt.value || 0, settled: false });
       e.target.reset(); saveDB();
     });
 
     async function delItem(col, id) {
       if (col === 'lrs') { if (editingLrId === id) cancelEditLR(); await deletePhotoFromDB(id); }
-      window.db[col] = window.db[col].filter(x => x.id !== id);
+      window.db[col] = (window.db[col] || []).filter(x => x.id !== id);
       saveDB();
     }
 
     window.renderAll = function() {
-      updateFYBadge();
-      backfillSuggestionsFromDB();
-      const lrs = getFilteredList('lrs');
-      const diesel = getFilteredList('diesel');
-      const maint = getFilteredList('maint');
-
-      const income = lrs.reduce((a, b) => a + (Number(b.total) || 0), 0);
-      const comm = lrs.filter(x => x.type === 'hired').reduce((a, b) => a + (Number(b.comm) || 0), 0);
-      const dExp = diesel.reduce((a, b) => a + (Number(b.amt) || 0), 0);
-      const mExp = maint.reduce((a, b) => a + (Number(b.amt) || 0), 0);
-      const drvExp = lrs.filter(x => x.type === 'own').reduce((a, b) => a + (Number(b.drvSal) || 0), 0);
+      updateFYBadge(); backfillSuggestionsFromDB();
+      const lrs = getFilteredList('lrs'), diesel = getFilteredList('diesel'), maint = getFilteredList('maint');
+      const income = lrs.reduce((a, b) => a + (+b.total || 0), 0);
+      const comm = lrs.filter(x => x.type === 'hired').reduce((a, b) => a + (+b.comm || 0), 0);
+      const dExp = diesel.reduce((a, b) => a + (+b.amt || 0), 0);
+      const mExp = maint.reduce((a, b) => a + (+b.amt || 0), 0);
+      const drvExp = lrs.filter(x => x.type === 'own').reduce((a, b) => a + (+b.drvSal || 0), 0);
       const totalExp = dExp + mExp + drvExp;
 
       document.getElementById('stat-income').innerText = '₹' + income.toLocaleString('en-IN');
@@ -1351,304 +972,194 @@
       document.getElementById('stat-commission').innerText = '₹' + comm.toLocaleString('en-IN');
       document.getElementById('stat-profit').innerText = '₹' + (income - totalExp).toLocaleString('en-IN');
 
-      lrTable.innerHTML = lrs.map(x => {
-        const parts = (x.route || '').split(' - ');
-        return `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3 border-l">${x.consignor || '-'}</td><td class="p-3 border-l">${x.consignee || '-'}</td><td class="p-3 border-l">${x.from || parts[0] || '-'}</td><td class="p-3 border-l">${x.to || parts.slice(1).join(' - ') || '-'}</td><td class="p-3 border-l">${x.weight}</td><td class="p-3 font-bold owner-only">₹${x.total}</td><td class="p-3 no-print">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '-'}</td><td class="p-3 owner-only"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.isFinalized ? 'Finalized' : x.billStatus}</span></td><td class="p-3 no-print space-x-2"><button onclick="editLR(${x.id}, false)" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="owner-only text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`;
-      }).join('') || '<tr><td colspan="13" class="p-6 text-center text-slate-400">No LR entries found.</td></tr>';
-
-      driverTable.innerHTML = lrs.filter(x => x.type === 'own').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.driver || '-'}</td><td class="p-3">₹${x.drvSal}</td><td class="p-3">₹${x.drvAdv}</td><td class="p-3">₹${x.drvDed}</td><td class="p-3 font-bold">₹${x.drvNet}</td><td class="p-3 no-print"><button onclick="editLR(${x.id}, true)" class="text-blue-600 text-xs font-bold hover:underline">Edit LR</button></td></tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">No driver entries.</td></tr>';
+      lrTable.innerHTML = lrs.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3">${x.consignor || '-'}</td><td class="p-3">${x.consignee || '-'}</td><td class="p-3">${x.from || '-'}</td><td class="p-3">${x.to || '-'}</td><td class="p-3">${x.weight}</td><td class="p-3 font-bold owner-only">₹${x.total}</td><td class="p-3 no-print">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '-'}</td><td class="p-3 owner-only"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.isFinalized ? 'Finalized' : x.billStatus}</span></td><td class="p-3 no-print space-x-2"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="owner-only text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`).join('') || '<tr><td colspan="13" class="p-6 text-center text-slate-400">No LR entries found.</td></tr>';
+      driverTable.innerHTML = lrs.filter(x => x.type === 'own').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.driver || '-'}</td><td class="p-3">₹${x.drvSal}</td><td class="p-3">₹${x.drvAdv}</td><td class="p-3">₹${x.drvDed}</td><td class="p-3 font-bold">₹${x.drvNet}</td><td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit LR</button></td></tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">No driver entries.</td></tr>';
       dieselTable.innerHTML = diesel.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.litre} L</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3 no-print"><button onclick="delItem('diesel',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400">No diesel entries.</td></tr>';
       maintTable.innerHTML = maint.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.desc}</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3 no-print"><button onclick="delItem('maint',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400">No expense entries.</td></tr>';
 
       updateCharts(income, totalExp, dExp, drvExp, mExp);
-      if (typeof window.renderCompanyBilling === 'function') renderCompanyBilling();
-      if (typeof window.renderFinalizedBills === 'function') renderFinalizedBills();
-      if (typeof window.renderOwnTruckReport === 'function') renderOwnTruckReport();
-      if (typeof window.renderHirePaymentReport === 'function') renderHirePaymentReport();
+      renderCompanyBilling(); renderFinalizedBills(); renderHirePaymentReport(); renderOwnTruckReport();
     };
 
     function updateCharts(inc=0, exp=0, d=0, drv=0, m=0) {
       if (typeof Chart === 'undefined') return;
       try {
         if (pnlChart) pnlChart.destroy();
-        pnlChart = new Chart(document.getElementById('pnlChart'), {
-          type: 'bar',
-          data: { labels: ['Income', 'Expenses', 'Net Profit'], datasets: [{ label: 'Amount (₹)', data: [inc, exp, inc-exp], backgroundColor: ['#10b981', '#f43f5e', '#f59e0b'] }] },
-          options: { responsive: true, plugins: { legend: { display: false } } }
-        });
+        pnlChart = new Chart(document.getElementById('pnlChart'), { type: 'bar', data: { labels: ['Income', 'Expenses', 'Net Profit'], datasets: [{ data: [inc, exp, inc-exp], backgroundColor: ['#10b981', '#f43f5e', '#f59e0b'] }] }, options: { responsive: true, plugins: { legend: { display: false } } } });
         if (expChart) expChart.destroy();
-        expChart = new Chart(document.getElementById('expChart'), {
-          type: 'doughnut',
-          data: { labels: ['Diesel', 'Driver Salary', 'Maintenance'], datasets: [{ data: [d, drv, m], backgroundColor: ['#0f172a', '#f59e0b', '#64748b'] }] },
-          options: { responsive: true }
-        });
+        expChart = new Chart(document.getElementById('expChart'), { type: 'doughnut', data: { labels: ['Diesel', 'Driver Salary', 'Maintenance'], datasets: [{ data: [d, drv, m], backgroundColor: ['#0f172a', '#f59e0b', '#64748b'] }] }, options: { responsive: true } });
       } catch (_) {}
     }
 
     function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], { type: 'application/json' })); a.download = 'Samartha_Transport_Full_Backup.json'; a.click(); }
-    function downloadFYBackup() { const activeFY = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy: activeFY, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${activeFY}.json`; a.click(); }
+    function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
     function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [] }; saveDB(); }; r.readAsText(f); }
-    function exportCSV() { let csv = 'FY,Date,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy || ''},${x.date},${x.invoiceNo || x.no || ''},${x.truck},"${(x.party || '').replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight},${x.rate},${x.total},${x.billNo || ''},${x.billStatus || 'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
+    function exportCSV() { let csv = 'FY,Date,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
 
-    const PIN_STORAGE = 'samartha_owner_pin';
-    const ROLE_STORAGE = 'samartha_active_role';
-    function getOwnerPin() { return (localStorage.getItem(PIN_STORAGE) || '1234').trim(); }
-    function saveOwnerPin() { const np = (document.getElementById('newOwnerPin').value || '').trim(); if (np.length < 4) return; localStorage.setItem(PIN_STORAGE, np); document.getElementById('newOwnerPin').value = ''; document.getElementById('pinSaveMsg').innerText = '✓ Owner PIN updated!'; }
-    function showOwnerPinBox() { document.getElementById('roleChoices').classList.add('hidden'); document.getElementById('ownerPinBox').classList.remove('hidden'); }
-    function backToRoleChoices() { document.getElementById('ownerPinBox').classList.add('hidden'); document.getElementById('roleChoices').classList.remove('hidden'); }
-    function verifyOwnerPin() { if (document.getElementById('ownerPinInput').value.trim() === getOwnerPin()) { sessionStorage.setItem(ROLE_STORAGE, 'owner'); applyRole('owner'); } else { document.getElementById('pinError').classList.remove('hidden'); } }
+    // Role Gate
+    const PIN_STORAGE = 'samartha_owner_pin', ROLE_STORAGE = 'samartha_active_role';
+    const getOwnerPin = () => (localStorage.getItem(PIN_STORAGE) || '1234').trim();
+    function saveOwnerPin() { const np = (newOwnerPin.value || '').trim(); if (np.length < 4) return; localStorage.setItem(PIN_STORAGE, np); newOwnerPin.value = ''; pinSaveMsg.innerText = '✓ Owner PIN updated!'; }
+    function showOwnerPinBox() { roleChoices.classList.add('hidden'); ownerPinBox.classList.remove('hidden'); }
+    function backToRoleChoices() { ownerPinBox.classList.add('hidden'); roleChoices.classList.remove('hidden'); }
+    function verifyOwnerPin() { if (ownerPinInput.value.trim() === getOwnerPin()) { sessionStorage.setItem(ROLE_STORAGE, 'owner'); applyRole('owner'); } else pinError.classList.remove('hidden'); }
     function enterEmployeeMode() { sessionStorage.setItem(ROLE_STORAGE, 'employee'); applyRole('employee'); }
-    function logoutRole() { sessionStorage.removeItem(ROLE_STORAGE); document.body.classList.remove('role-employee'); document.getElementById('roleGate').classList.remove('hidden'); backToRoleChoices(); }
+    function logoutRole() { sessionStorage.removeItem(ROLE_STORAGE); document.body.classList.remove('role-employee'); roleGate.classList.remove('hidden'); backToRoleChoices(); }
     function applyRole(role) {
-      document.getElementById('roleGate').classList.add('hidden');
-      if (role === 'employee') { document.body.classList.add('role-employee'); document.getElementById('activeRoleText').innerText = 'Mode: Employee (LR Entry)'; switchTab('lr'); }
-      else { document.body.classList.remove('role-employee'); document.getElementById('activeRoleText').innerText = 'Mode: Owner / Admin'; switchTab('dashboard'); }
-      if (window.renderAll) window.renderAll();
+      roleGate.classList.add('hidden');
+      if (role === 'employee') { document.body.classList.add('role-employee'); activeRoleText.innerText = 'Mode: Employee (LR Entry)'; switchTab('lr'); }
+      else { document.body.classList.remove('role-employee'); activeRoleText.innerText = 'Mode: Owner / Admin'; switchTab('dashboard'); }
+      renderAll();
     }
 
-    // ===== Company Billing, Company Bills Section & Part Billing =====
-    let selectedBillingIds = new Set();
-    let billingSelectionTouched = false;
-
-    function getLRToSite(lr) {
-      const parts = String(lr.route || '').split(' - ');
-      return cleanLocationValue(lr.to || parts.slice(1).join(' - ') || '').trim();
-    }
-
-    function getFinalizedLrIdSet() {
-      const set = new Set();
-      const bills = (window.db && Array.isArray(window.db.finalizedBills)) ? window.db.finalizedBills : [];
-      bills.forEach(b => (b.lrIds || []).forEach(id => set.add(id)));
-      return set;
-    }
-
-    function getUnfinalizedCompanyLRs() {
-      const finalizedSet = getFinalizedLrIdSet();
-      return getFilteredList('lrs').filter(x => !(Boolean(x.isFinalized) || finalizedSet.has(x.id)));
-    }
-
+    // Company Billing + Part Billing
+    let selectedBillingIds = new Set(), billingSelectionTouched = false;
+    const getLRToSite = (lr) => cleanLocationValue(lr.to || String(lr.route || '').split(' - ').slice(1).join(' - ') || '').trim();
+    const getFinalizedLrIdSet = () => { const s = new Set(); (window.db?.finalizedBills || []).forEach(b => (b.lrIds || []).forEach(id => s.add(id))); return s; };
+    const getUnfinalizedCompanyLRs = () => { const f = getFinalizedLrIdSet(); return getFilteredList('lrs').filter(x => !(Boolean(x.isFinalized) || f.has(x.id))); };
     function getBillingCompanyAndSiteFilteredLRs() {
-      const selComp = document.getElementById('billingCompanySelect')?.value || '__ALL__';
-      const selSite = document.getElementById('billingSiteSelect')?.value || '__ALL__';
-      const selStatus = document.getElementById('billingStatusFilter')?.value || '__ALL__';
-      return getUnfinalizedCompanyLRs().filter(x => {
-        const party = (x.party || '').trim();
-        const site = getLRToSite(x);
-        const matchComp = selComp === '__ALL__' || party.toLowerCase() === selComp.toLowerCase();
-        const matchSite = selSite === '__ALL__' || site.toLowerCase() === selSite.toLowerCase();
-        const matchStatus = selStatus === '__ALL__' || (x.billStatus || 'Pending') === selStatus;
-        return matchComp && matchSite && matchStatus;
-      });
+      const c = billingCompanySelect?.value || '__ALL__', s = billingSiteSelect?.value || '__ALL__', st = billingStatusFilter?.value || '__ALL__';
+      return getUnfinalizedCompanyLRs().filter(x => (c === '__ALL__' || (x.party || '').trim().toLowerCase() === c.toLowerCase()) && (s === '__ALL__' || getLRToSite(x).toLowerCase() === s.toLowerCase()) && (st === '__ALL__' || (x.billStatus || 'Pending') === st));
     }
-
-    window.getFilteredBillingLRs = function() {
-      const matching = getBillingCompanyAndSiteFilteredLRs();
-      if (!billingSelectionTouched) return matching;
-      return matching.filter(x => selectedBillingIds.has(x.id));
-    };
-
-    function selectCompanyForBilling(comp) {
-      const sel = document.getElementById('billingCompanySelect');
-      if (sel) sel.value = comp;
-      onBillingCompanyChange();
-    }
-
-    function renderCompanyBillsSection() {
-      const wrap = document.getElementById('companyBillsSection');
-      if (!wrap) return;
-      const unfinalized = getUnfinalizedCompanyLRs();
-      const activeComp = (document.getElementById('billingCompanySelect')?.value || '__ALL__').toLowerCase();
-      const map = new Map();
-      unfinalized.forEach(lr => {
-        const name = (lr.party || 'Unknown Company').trim();
-        const key = name.toLowerCase();
-        if (!map.has(key)) map.set(key, { name, count: 0, mt: 0, amt: 0 });
-        const item = map.get(key);
-        item.count += 1;
-        item.mt += Number(lr.weight) || 0;
-        item.amt += Number(lr.total) || 0;
-      });
-      const cards = Array.from(map.values()).sort((a, b) => b.amt - a.amt);
-      if (!cards.length) {
-        wrap.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-2">All company bills finalized. Delete a bill from <b>Final Bill</b> to bring its LRs back for part billing.</div>';
-        return;
-      }
-      wrap.innerHTML = cards.map(c => {
-        const isActive = activeComp === c.name.toLowerCase();
-        return `<button type="button" onclick="selectCompanyForBilling('${c.name.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')" class="text-left p-3 rounded-xl border transition ${isActive ? 'border-amber-500 bg-amber-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'}">
-          <p class="font-bold text-sm text-slate-900 truncate">${c.name}</p>
-          <p class="text-xs text-slate-600 mt-1">${c.count} LRs • ${c.mt.toFixed(2)} MT</p>
-          <p class="text-sm font-bold text-emerald-700 mt-0.5">₹${Math.round(c.amt).toLocaleString('en-IN')}</p>
-        </button>`;
-      }).join('');
-    }
-
-    function onBillingCompanyChange() {
-      billingSelectionTouched = false;
-      selectedBillingIds.clear();
-      const siteSel = document.getElementById('billingSiteSelect');
-      if (siteSel) siteSel.value = '__ALL__';
-      renderCompanyBilling();
-    }
-
-    function toggleBillingRow(id, checked) {
-      const matching = getBillingCompanyAndSiteFilteredLRs();
-      if (!billingSelectionTouched) { selectedBillingIds = new Set(matching.map(x => x.id)); billingSelectionTouched = true; }
-      if (checked) selectedBillingIds.add(id); else selectedBillingIds.delete(id);
-      renderCompanyBilling();
-    }
-
-    function toggleAllBillingSelect(checked) {
-      const matching = getBillingCompanyAndSiteFilteredLRs();
-      billingSelectionTouched = true;
-      selectedBillingIds = checked ? new Set(matching.map(x => x.id)) : new Set();
-      renderCompanyBilling();
-    }
-
-    function updateBillingBillStatus(id, newStatus) {
-      const idx = (window.db.lrs || []).findIndex(x => x.id === id);
-      if (idx === -1) return;
-      window.db.lrs[idx].billStatus = newStatus;
-      saveDB();
-    }
+    window.getFilteredBillingLRs = () => { const m = getBillingCompanyAndSiteFilteredLRs(); return billingSelectionTouched ? m.filter(x => selectedBillingIds.has(x.id)) : m; };
+    function selectCompanyForBilling(comp) { billingCompanySelect.value = comp; onBillingCompanyChange(); }
+    function onBillingCompanyChange() { billingSelectionTouched = false; selectedBillingIds.clear(); if (billingSiteSelect) billingSiteSelect.value = '__ALL__'; renderCompanyBilling(); }
+    function toggleBillingRow(id, checked) { if (!billingSelectionTouched) { selectedBillingIds = new Set(getBillingCompanyAndSiteFilteredLRs().map(x => x.id)); billingSelectionTouched = true; } checked ? selectedBillingIds.add(id) : selectedBillingIds.delete(id); renderCompanyBilling(); }
+    function toggleAllBillingSelect(checked) { billingSelectionTouched = true; selectedBillingIds = checked ? new Set(getBillingCompanyAndSiteFilteredLRs().map(x => x.id)) : new Set(); renderCompanyBilling(); }
+    function updateBillingBillStatus(id, st) { const idx = (window.db.lrs || []).findIndex(x => x.id === id); if (idx !== -1) { window.db.lrs[idx].billStatus = st; saveDB(); } }
 
     function renderCompanyBilling() {
-      renderCompanyBillsSection();
-      const selEl = document.getElementById('billingCompanySelect');
-      const siteEl = document.getElementById('billingSiteSelect');
-      const tbody = document.getElementById('billingTable');
+      const wrap = document.getElementById('companyBillsSection'), selEl = billingCompanySelect, siteEl = billingSiteSelect, tbody = billingTable;
       if (!selEl || !tbody) return;
+      const unfin = getUnfinalizedCompanyLRs();
+      const map = new Map();
+      unfin.forEach(lr => { const n = (lr.party || 'Unknown').trim(), k = n.toLowerCase(); if (!map.has(k)) map.set(k, { name: n, count: 0, mt: 0, amt: 0 }); const i = map.get(k); i.count++; i.mt += +lr.weight || 0; i.amt += +lr.total || 0; });
+      const activeComp = (selEl.value || '__ALL__').toLowerCase();
+      if (wrap) wrap.innerHTML = Array.from(map.values()).sort((a,b)=>b.amt-a.amt).map(c => `<button type="button" onclick="selectCompanyForBilling('${c.name.replace(/'/g,"\\'")}')" class="text-left p-3 rounded-xl border ${activeComp===c.name.toLowerCase()?'border-amber-500 bg-amber-50':'border-slate-200 bg-slate-50'}"><p class="font-bold text-sm truncate">${c.name}</p><p class="text-xs text-slate-600 mt-1">${c.count} LRs • ${c.mt.toFixed(2)} MT</p><p class="text-sm font-bold text-emerald-700">₹${Math.round(c.amt).toLocaleString('en-IN')}</p></button>`).join('') || '<div class="col-span-full text-xs text-slate-400">All finalized.</div>';
 
-      const unfinalized = getUnfinalizedCompanyLRs();
-      const prevComp = selEl.value || '__ALL__';
-      const companies = Array.from(new Set(unfinalized.map(x => (x.party || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-      selEl.innerHTML = '<option value="__ALL__">All Companies</option>' + companies.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
-      if (prevComp === '__ALL__' || companies.some(c => c.toLowerCase() === prevComp.toLowerCase())) selEl.value = prevComp;
+      const prevC = selEl.value || '__ALL__';
+      const comps = Array.from(new Set(unfin.map(x => (x.party || '').trim()).filter(Boolean))).sort();
+      selEl.innerHTML = '<option value="__ALL__">All Companies</option>' + comps.map(c => `<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
+      if (prevC === '__ALL__' || comps.some(c => c.toLowerCase() === prevC.toLowerCase())) selEl.value = prevC;
 
-      const selComp = selEl.value;
-      if (siteEl) {
-        const prevSite = siteEl.value || '__ALL__';
-        const compLRs = selComp === '__ALL__' ? unfinalized : unfinalized.filter(x => (x.party || '').trim().toLowerCase() === selComp.toLowerCase());
-        const sites = Array.from(new Set(compLRs.map(getLRToSite).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-        siteEl.innerHTML = '<option value="__ALL__">All Sites</option>' + sites.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-        if (prevSite === '__ALL__' || sites.some(s => s.toLowerCase() === prevSite.toLowerCase())) siteEl.value = prevSite;
-      }
+      const prevS = siteEl.value || '__ALL__';
+      const compLRs = selEl.value === '__ALL__' ? unfin : unfin.filter(x => (x.party || '').trim().toLowerCase() === selEl.value.toLowerCase());
+      const sites = Array.from(new Set(compLRs.map(getLRToSite).filter(Boolean))).sort();
+      siteEl.innerHTML = '<option value="__ALL__">All Sites</option>' + sites.map(s => `<option value="${s.replace(/"/g,'&quot;')}">${s}</option>`).join('');
+      if (prevS === '__ALL__' || sites.some(s => s.toLowerCase() === prevS.toLowerCase())) siteEl.value = prevS;
 
-      const matching = getBillingCompanyAndSiteFilteredLRs();
-      const activeRows = window.getFilteredBillingLRs();
-      const selSite = siteEl?.value || '__ALL__';
-
-      const totalAmt = activeRows.reduce((a, b) => a + (+b.total || 0), 0);
-      const pendingAmt = activeRows.filter(x => (x.billStatus || 'Pending') !== 'Paid').reduce((a, b) => a + (+b.total || 0), 0);
-      const totalWt = activeRows.reduce((a, b) => a + (+b.weight || 0), 0);
-
-      document.getElementById('bill-company-name').innerText = (selComp === '__ALL__' ? 'All Companies' : selComp) + (selSite !== '__ALL__' ? ` • ${selSite}` : '');
+      const matching = getBillingCompanyAndSiteFilteredLRs(), activeRows = window.getFilteredBillingLRs();
+      const totalAmt = activeRows.reduce((a,b)=>a+(+b.total||0),0), pendingAmt = activeRows.filter(x=>(x.billStatus||'Pending')!=='Paid').reduce((a,b)=>a+(+b.total||0),0), totalWt = activeRows.reduce((a,b)=>a+(+b.weight||0),0);
+      document.getElementById('bill-company-name').innerText = selEl.value === '__ALL__' ? 'All Companies' : selEl.value;
       document.getElementById('bill-count-wt').innerText = `${activeRows.length} LRs • ${totalWt.toFixed(2)} MT`;
       document.getElementById('bill-total-amt').innerText = '₹' + totalAmt.toLocaleString('en-IN');
       document.getElementById('bill-pending-amt').innerText = '₹' + pendingAmt.toLocaleString('en-IN');
-      document.getElementById('billing-selected-info').innerText = `Selected for Part / Final Bill: ${activeRows.length} of ${matching.length} LRs`;
-      document.getElementById('billingSelectAllChk').checked = matching.length > 0 && activeRows.length === matching.length;
-      document.getElementById('bill-print-title').innerText = `Company Bill Statement — ${selComp === '__ALL__' ? 'All Companies' : selComp}`;
-
-      if (!matching.length) {
-        tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-slate-400">No unbilled LRs in Company Billing. Finalized bills are in <b>Final Bill</b>.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = matching.map(x => {
-        const st = x.billStatus || 'Pending';
-        const isChecked = !billingSelectionTouched || selectedBillingIds.has(x.id);
-        return `<tr>
-          <td class="p-3 text-center no-print"><input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleBillingRow(${x.id}, this.checked)" /></td>
-          <td class="p-3 whitespace-nowrap">${x.date || '-'}</td>
-          <td class="p-3 font-semibold">${x.invoiceNo || x.no || '-'}</td>
-          <td class="p-3">${x.truck || '-'}</td>
-          <td class="p-3">${x.party || '-'}</td>
-          <td class="p-3">${x.route || '-'}</td>
-          <td class="p-3">${x.weight || 0}</td>
-          <td class="p-3">₹${x.rate || 0}</td>
-          <td class="p-3 font-bold text-emerald-700">₹${(+x.total || 0).toLocaleString('en-IN')}</td>
-          <td class="p-3">${x.billNo || '-'}</td>
-          <td class="p-3"><select onchange="updateBillingBillStatus(${x.id}, this.value)" class="px-2 py-1 border rounded text-xs font-semibold bg-white no-print"><option value="Pending" ${st === 'Pending' ? 'selected' : ''}>Pending</option><option value="Sent" ${st === 'Sent' ? 'selected' : ''}>Sent</option><option value="Paid" ${st === 'Paid' ? 'selected' : ''}>Paid</option></select></td>
-          <td class="p-3 no-print"><button type="button" onclick="editLR(${x.id}, false)" class="text-blue-600 text-xs font-bold hover:underline">Edit</button></td>
-        </tr>`;
-      }).join('');
+      document.getElementById('billing-selected-info').innerText = `Selected: ${activeRows.length} of ${matching.length} LRs`;
+      billingSelectAllChk.checked = matching.length > 0 && activeRows.length === matching.length;
+      tbody.innerHTML = matching.length ? matching.map(x => {
+        const st = x.billStatus || 'Pending', checked = !billingSelectionTouched || selectedBillingIds.has(x.id);
+        return `<tr><td class="p-3 text-center no-print"><input type="checkbox" ${checked?'checked':''} onchange="toggleBillingRow(${x.id},this.checked)" /></td><td class="p-3">${x.date||'-'}</td><td class="p-3 font-semibold">${x.invoiceNo||x.no||'-'}</td><td class="p-3">${x.truck||'-'}</td><td class="p-3">${x.party||'-'}</td><td class="p-3">${x.route||'-'}</td><td class="p-3">${x.weight||0}</td><td class="p-3">₹${x.rate||0}</td><td class="p-3 font-bold text-emerald-700">₹${(+x.total||0).toLocaleString('en-IN')}</td><td class="p-3">${x.billNo||'-'}</td><td class="p-3"><select onchange="updateBillingBillStatus(${x.id},this.value)" class="px-2 py-1 border rounded text-xs bg-white no-print"><option value="Pending" ${st==='Pending'?'selected':''}>Pending</option><option value="Sent" ${st==='Sent'?'selected':''}>Sent</option><option value="Paid" ${st==='Paid'?'selected':''}>Paid</option></select></td><td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button></td></tr>`;
+      }).join('') : '<tr><td colspan="12" class="p-6 text-center text-slate-400">No unbilled LRs.</td></tr>';
     }
 
     function exportCompanyBillingCSV() {
       const rows = window.getFilteredBillingLRs();
-      let csv = 'FY,Date,Invoice No,Truck,Company,Route,Weight(MT),Rate,Total,BillNo,Status\n';
-      rows.forEach(x => { csv += `${x.fy || ''},${x.date || ''},${x.invoiceNo || x.no || ''},${x.truck || ''},"${(x.party || '').replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight || 0},${x.rate || 0},${x.total || 0},${x.billNo || ''},${x.billStatus || 'Pending'}\n`; });
+      let csv = 'Date,Invoice No,Truck,Company,Route,MT,Rate,Total,BillNo,Status\n';
+      rows.forEach(x => { csv += `${x.date||''},${x.invoiceNo||x.no||''},${x.truck||''},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight||0},${x.rate||0},${x.total||0},${x.billNo||''},${x.billStatus||'Pending'}\n`; });
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Company_Bill.csv'; a.click();
     }
 
-    window.selectCompanyForBilling = selectCompanyForBilling;
-    window.onBillingCompanyChange = onBillingCompanyChange;
-    window.toggleBillingRow = toggleBillingRow;
-    window.toggleAllBillingSelect = toggleAllBillingSelect;
-    window.renderCompanyBilling = renderCompanyBilling;
-    window.updateBillingBillStatus = updateBillingBillStatus;
-    window.exportCompanyBillingCSV = exportCompanyBillingCSV;
+    // Hire Payment Report (Implemented)
+    let selectedHireIds = new Set();
+    function renderHirePaymentReport() {
+      const tbody = hirePaymentTable; if (!tbody) return;
+      const rows = getFilteredList('lrs').filter(x => x.type === 'hired');
+      tbody.innerHTML = rows.length ? rows.map(x => `<tr>
+        <td class="p-3 text-center no-print"><input type="checkbox" ${selectedHireIds.has(x.id)?'checked':''} onchange="selectedHireIds[this.checked?'add':'delete'](${x.id})" /></td>
+        <td class="p-3">${x.date||'-'}</td><td class="p-3 font-semibold">${x.invoiceNo||x.no||'-'}</td><td class="p-3">${x.truck||'-'}</td><td class="p-3">${x.party||'-'}</td><td class="p-3">${x.route||'-'}</td>
+        <td class="p-3 text-right">${x.weight||0}</td><td class="p-3 text-right font-bold">₹${(+x.hiredFreight||0).toLocaleString('en-IN')}</td>
+        <td class="p-3">${x.hirePaid ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">Paid</span>' : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">Pending</span>'}</td>
+        <td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button></td>
+      </tr>`).join('') : '<tr><td colspan="10" class="p-6 text-center text-slate-400">No hired truck LRs.</td></tr>';
+    }
+    function toggleAllHireSelect(checked) { selectedHireIds = checked ? new Set(getFilteredList('lrs').filter(x=>x.type==='hired').map(x=>x.id)) : new Set(); renderHirePaymentReport(); }
+    function markSelectedHirePaid() { (window.db.lrs || []).forEach(x => { if (selectedHireIds.has(x.id)) x.hirePaid = true; }); selectedHireIds.clear(); saveDB(); }
+    function exportHirePaymentCSV() {
+      const rows = getFilteredList('lrs').filter(x => x.type === 'hired' && (!selectedHireIds.size || selectedHireIds.has(x.id)));
+      let csv = 'Date,Invoice,Truck,Party,Route,MT,OwnerPayable,Status\n';
+      rows.forEach(x => { csv += `${x.date||''},${x.invoiceNo||x.no||''},${x.truck||''},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight||0},${x.hiredFreight||0},${x.hirePaid?'Paid':'Pending'}\n`; });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Hire_Payments.csv'; a.click();
+    }
 
-    window.renderHirePaymentReport = window.renderHirePaymentReport || function() {};
-    window.renderOwnTruckReport = window.renderOwnTruckReport || function() {};
-    window.toggleAllHireSelect = function() {};
-    window.markSelectedHirePaid = function() {};
-    window.exportHirePaymentCSV = function() {};
-    window.toggleAllOwnSelect = function() {};
-    window.markSelectedOwnSettled = function() {};
-    window.exportOwnTruckCSV = function() {};
+    // Own Truck Report (Implemented)
+    let selectedOwnKeys = new Set();
+    function getOwnTruckRows() {
+      const out = [];
+      getFilteredList('lrs').filter(x => x.type === 'own').forEach(x => out.push({ key: 'lr_'+x.id, col: 'lrs', id: x.id, date: x.date, truck: x.truck, cat: 'LR Freight', desc: x.route || '-', inc: +x.total || 0, exp: +x.drvSal || 0, settled: Boolean(x.ownSettled) }));
+      getFilteredList('diesel').forEach(x => out.push({ key: 'd_'+x.id, col: 'diesel', id: x.id, date: x.date, truck: x.truck, cat: 'Diesel', desc: `${x.litre} L`, inc: 0, exp: +x.amt || 0, settled: Boolean(x.settled) }));
+      getFilteredList('maint').forEach(x => out.push({ key: 'm_'+x.id, col: 'maint', id: x.id, date: x.date, truck: x.truck, cat: 'Maintenance', desc: x.desc || '-', inc: 0, exp: +x.amt || 0, settled: Boolean(x.settled) }));
+      return out.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    }
+    function renderOwnTruckReport() {
+      const rows = getOwnTruckRows();
+      ownTruckTable.innerHTML = rows.length ? rows.map(r => `<tr>
+        <td class="p-3 text-center no-print"><input type="checkbox" ${selectedOwnKeys.has(r.key)?'checked':''} onchange="selectedOwnKeys[this.checked?'add':'delete']('${r.key}')" /></td>
+        <td class="p-3">${r.date||'-'}</td><td class="p-3">${r.truck||'-'}</td><td class="p-3">${r.cat}</td><td class="p-3">${r.desc}</td>
+        <td class="p-3 text-right text-emerald-700 font-semibold">₹${r.inc.toLocaleString('en-IN')}</td><td class="p-3 text-right text-rose-700 font-semibold">₹${r.exp.toLocaleString('en-IN')}</td>
+        <td class="p-3">${r.settled ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">Settled</span>' : '<span class="px-2 py-0.5 rounded bg-slate-100 text-xs">Open</span>'}</td>
+      </tr>`).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No own truck entries.</td></tr>';
+    }
+    function toggleAllOwnSelect(checked) { selectedOwnKeys = checked ? new Set(getOwnTruckRows().map(r=>r.key)) : new Set(); renderOwnTruckReport(); }
+    function markSelectedOwnSettled() {
+      getOwnTruckRows().forEach(r => { if (!selectedOwnKeys.has(r.key)) return; const item = (window.db[r.col]||[]).find(x=>x.id===r.id); if (item) { if (r.col==='lrs') item.ownSettled=true; else item.settled=true; } });
+      selectedOwnKeys.clear(); saveDB();
+    }
+    function exportOwnTruckCSV() {
+      const rows = getOwnTruckRows().filter(r => !selectedOwnKeys.size || selectedOwnKeys.has(r.key));
+      let csv = 'Date,Truck,Category,Details,Income,Expense,Status\n';
+      rows.forEach(r => { csv += `${r.date||''},${r.truck||''},${r.cat},"${(r.desc||'').replace(/"/g,'""')}",${r.inc},${r.exp},${r.settled?'Settled':'Open'}\n`; });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Own_Truck_Report.csv'; a.click();
+    }
 
     function initRoleGate() {
       updateFYBadge();
+      const savedKey = localStorage.getItem(KEY_STORAGE); if (savedKey && document.getElementById('geminiApiKey')) geminiApiKey.value = savedKey;
       const savedRole = sessionStorage.getItem(ROLE_STORAGE);
       if (savedRole === 'owner' || savedRole === 'employee') applyRole(savedRole);
-      else document.getElementById('roleGate').classList.remove('hidden');
-      if (window.renderAll) window.renderAll();
+      else roleGate.classList.remove('hidden');
+      renderAll();
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initRoleGate);
-    else initRoleGate();
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', initRoleGate) : initRoleGate();
   </script>
 
-  <!-- Final Bill / Tax Invoice Modal -->
+  <!-- Final Bill Modal & Logic -->
   <div id="companyBillModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto" onclick="closeCompanyBillModal()">
     <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full my-auto overflow-hidden" onclick="event.stopPropagation()">
       <div class="bill-modal-hide-print no-print bg-slate-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 class="font-bold text-base">Final Bill / Tax Invoice Generator</h3>
-          <p class="text-[11px] text-slate-300">Finalize kelyavar bill Company Billing madhun jaun Final Bill madhe disel.</p>
-        </div>
+        <div><h3 class="font-bold text-base">Final Bill / Tax Invoice Generator</h3><p class="text-[11px] text-slate-300">Finalize kelyavar bill Final Bill madhe disel.</p></div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="saveFinalizedBillManual()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">Finalize &amp; Move to Final Bill</button>
-          <button type="button" onclick="printCompanyBillSheet()" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg text-xs font-bold">Print / Save PDF</button>
-          <button type="button" onclick="closeCompanyBillModal()" class="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-bold">Close ✕</button>
+          <button type="button" onclick="saveFinalizedBillManual()" class="px-3.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">Finalize &amp; Move to Final Bill</button>
+          <button type="button" onclick="printCompanyBillSheet()" class="px-3.5 py-1.5 bg-amber-500 text-slate-900 rounded-lg text-xs font-bold">Print / Save PDF</button>
+          <button type="button" onclick="closeCompanyBillModal()" class="px-3.5 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">Close ✕</button>
         </div>
       </div>
-
       <div class="bill-modal-hide-print no-print p-3 bg-slate-50 border-b grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 text-xs">
-        <div><label class="font-semibold text-slate-600">Document Format</label><select id="invDocMode" onchange="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white font-semibold"><option value="invoice">Tax Invoice</option><option value="receiving">Receiving Copy</option></select></div>
-        <div><label class="font-semibold text-slate-600">Bill To (Company)</label><input type="text" id="invCompanyName" oninput="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
-        <div><label class="font-semibold text-slate-600">Bill / Invoice No.</label><input type="text" id="invBillNo" oninput="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
-        <div><label class="font-semibold text-slate-600">Bill Date</label><input type="date" id="invBillDate" oninput="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
-        <div><label class="font-semibold text-slate-600">GST Mode</label><select id="invGstRate" onchange="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"><option value="18" selected>18% FCM (9%+9%)</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option></select></div>
-        <div><label class="font-semibold text-slate-600">Buyer GSTIN</label><input type="text" id="invBuyerGstin" oninput="refreshBillPreview()" value="27AAACB7293D1ZQ" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
-        <div class="sm:col-span-2"><label class="font-semibold text-slate-600">Buyer Address</label><input type="text" id="invBuyerAddr" oninput="refreshBillPreview()" value="72-76 INDUSTRIAL ESTATE MUNDHWA, PUNE - 411036" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
-        <div class="sm:col-span-2"><label class="font-semibold text-slate-600">Consignee (Ship To)</label><input type="text" id="invConsignee" oninput="refreshBillPreview()" value="BG SHIRKE CONST. TECH. PVT. LTD." class="w-full mt-1 p-1.5 border rounded bg-white"></div>
-        <div><label class="font-semibold text-slate-600">Goods Description</label><input type="text" id="invGoodsDesc" oninput="refreshBillPreview()" value="FLY ASH BLOCK" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
-        <div><label class="font-semibold text-slate-600">Packages</label><input type="text" id="invPackages" oninput="refreshBillPreview()" value="880" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div><label class="font-semibold">Format</label><select id="invDocMode" onchange="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"><option value="invoice">Tax Invoice</option><option value="receiving">Receiving Copy</option></select></div>
+        <div><label class="font-semibold">Bill To</label><input type="text" id="invCompanyName" oninput="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div><label class="font-semibold">Bill No.</label><input type="text" id="invBillNo" oninput="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div><label class="font-semibold">Bill Date</label><input type="date" id="invBillDate" oninput="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div><label class="font-semibold">GST</label><select id="invGstRate" onchange="refreshBillPreview()" class="w-full mt-1 p-1.5 border rounded bg-white"><option value="18" selected>18% (9%+9%)</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option></select></div>
+        <div><label class="font-semibold">Buyer GSTIN</label><input type="text" id="invBuyerGstin" oninput="refreshBillPreview()" value="27AAACB7293D1ZQ" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div class="sm:col-span-2"><label class="font-semibold">Buyer Address</label><input type="text" id="invBuyerAddr" oninput="refreshBillPreview()" value="72-76 INDUSTRIAL ESTATE MUNDHWA, PUNE - 411036" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div class="sm:col-span-2"><label class="font-semibold">Consignee</label><input type="text" id="invConsignee" oninput="refreshBillPreview()" value="BG SHIRKE CONST. TECH. PVT. LTD." class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div><label class="font-semibold">Goods</label><input type="text" id="invGoodsDesc" oninput="refreshBillPreview()" value="FLY ASH BLOCK" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
+        <div><label class="font-semibold">Packages</label><input type="text" id="invPackages" oninput="refreshBillPreview()" value="880" class="w-full mt-1 p-1.5 border rounded bg-white"></div>
       </div>
-
-      <div id="companyBillSheet" class="p-6 bg-white text-black text-[11px] font-sans">
+      <div id="companyBillSheet" class="p-6 bg-white text-black text-[11px]">
         <div id="taxInvoiceView" class="space-y-3">
           <div class="flex justify-between items-start border-b-2 border-black pb-2">
-            <div class="w-2/3 pr-2">
-              <h1 class="text-[22px] font-bold leading-tight text-black">SAMARTH ENTERPRISES</h1>
-              <p class="text-[9.5px]">Mantarwadi Katraj Bypass Road, Handewadi, Pune - 412308 | GSTIN: 27BUIPG8722J1ZB</p>
-            </div>
-            <div class="w-1/3 text-right">
-              <h2 class="text-[16px] font-bold uppercase">TAX INVOICE</h2>
-              <p>No: <b id="sheetBillNo">-</b> | Date: <b id="sheetBillDate">-</b></p>
-            </div>
+            <div><h1 class="text-[22px] font-bold">SAMARTH ENTERPRISES</h1><p class="text-[9.5px]">Mantarwadi Katraj Bypass Road, Handewadi, Pune - 412308 | GSTIN: 27BUIPG8722J1ZB</p></div>
+            <div class="text-right"><h2 class="text-[16px] font-bold">TAX INVOICE</h2><p>No: <b id="sheetBillNo">-</b> | Date: <b id="sheetBillDate">-</b></p></div>
           </div>
           <div class="grid grid-cols-2 border border-black text-[10px]">
             <div class="p-2 border-r border-black"><p class="font-bold">BILL TO</p><p id="sheetCompany" class="font-bold"></p><p id="sheetBuyerAddr"></p><p>GSTIN: <span id="sheetBuyerGstin"></span></p></div>
@@ -1658,26 +1169,18 @@
             <thead><tr class="bg-gray-100 font-bold"><th class="border border-black p-1.5 text-left">Date</th><th class="border border-black p-1.5 text-left">Goods</th><th class="border border-black p-1.5 text-left">Invoice No.</th><th class="border border-black p-1.5 text-left">Vehicle No.</th><th class="border border-black p-1.5 text-left">From</th><th class="border border-black p-1.5 text-left">To</th><th class="border border-black p-1.5 text-right">Freight (₹)</th><th class="border border-black p-1.5 text-right">Amount (₹)</th></tr></thead>
             <tbody id="sheetRows"></tbody>
           </table>
-          <div class="flex justify-end">
-            <table class="w-72 border-collapse border border-black text-[10.5px]">
-              <tbody>
-                <tr><td class="border border-black p-1.5">Sub Total</td><td id="sheetSubtotal" class="border border-black p-1.5 text-right font-semibold">₹0.00</td></tr>
-                <tr><td class="border border-black p-1.5">CGST @<span id="sheetCgstPct">9</span>%</td><td id="sheetCgstAmt" class="border border-black p-1.5 text-right">₹0.00</td></tr>
-                <tr><td class="border border-black p-1.5">SGST @<span id="sheetSgstPct">9</span>%</td><td id="sheetSgstAmt" class="border border-black p-1.5 text-right">₹0.00</td></tr>
-                <tr class="bg-gray-100 font-bold"><td class="border border-black p-1.5">Grand Total</td><td id="sheetGrandTotal" class="border border-black p-1.5 text-right">0.00</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <div class="flex justify-end"><table class="w-72 border-collapse border border-black text-[10.5px]"><tbody>
+            <tr><td class="border border-black p-1.5">Sub Total</td><td id="sheetSubtotal" class="border border-black p-1.5 text-right">₹0.00</td></tr>
+            <tr><td class="border border-black p-1.5">CGST @<span id="sheetCgstPct">9</span>%</td><td id="sheetCgstAmt" class="border border-black p-1.5 text-right">₹0.00</td></tr>
+            <tr><td class="border border-black p-1.5">SGST @<span id="sheetSgstPct">9</span>%</td><td id="sheetSgstAmt" class="border border-black p-1.5 text-right">₹0.00</td></tr>
+            <tr class="bg-gray-100 font-bold"><td class="border border-black p-1.5">Grand Total</td><td id="sheetGrandTotal" class="border border-black p-1.5 text-right">0.00</td></tr>
+          </tbody></table></div>
           <div class="border border-black p-1.5 font-bold" id="sheetWords">Amount in Words: INR Zero Only.</div>
         </div>
-
         <div id="receivingCopyView" class="hidden space-y-3">
           <div class="text-center border-b-2 border-black pb-2"><h1 class="text-[22px] font-bold">SAMARTH ENTERPRISES</h1><p class="text-[10px]">BILL RECEIVING COPY — No. <span id="recBillNo">-</span> (<span id="recBillDate">-</span>)</p></div>
           <p class="text-[10px]"><b>Billed To:</b> <span id="recBilledTo"></span> | <b>GSTIN:</b> <span id="recBuyerGstin"></span> | <b>Consignee:</b> <span id="recConsignee"></span> | <b>Ref:</b> <span id="recInvRefs"></span></p>
-          <table class="w-full border-collapse border border-black text-[10px]">
-            <thead><tr class="bg-gray-100 font-bold"><th class="border border-black p-1.5">Sr.</th><th class="border border-black p-1.5">Date</th><th class="border border-black p-1.5">Goods</th><th class="border border-black p-1.5">Vehicle</th><th class="border border-black p-1.5">Route</th><th class="border border-black p-1.5 text-right">Packages</th><th class="border border-black p-1.5 text-right">Freight</th></tr></thead>
-            <tbody id="recRows"></tbody>
-          </table>
+          <table class="w-full border-collapse border border-black text-[10px]"><thead><tr class="bg-gray-100 font-bold"><th class="border border-black p-1.5">Sr.</th><th class="border border-black p-1.5">Date</th><th class="border border-black p-1.5">Goods</th><th class="border border-black p-1.5">Vehicle</th><th class="border border-black p-1.5">Route</th><th class="border border-black p-1.5 text-right">Packages</th><th class="border border-black p-1.5 text-right">Freight</th></tr></thead><tbody id="recRows"></tbody></table>
           <div class="flex justify-end"><table class="w-72 border-collapse border border-black text-[10.5px]"><tbody><tr><td class="border border-black p-1.5">Subtotal</td><td id="recSubtotal" class="border border-black p-1.5 text-right">0.00</td></tr><tr><td id="recCgstLbl" class="border border-black p-1.5">9% CGST</td><td id="recCgstAmt" class="border border-black p-1.5 text-right">0.00</td></tr><tr><td id="recSgstLbl" class="border border-black p-1.5">9% SGST</td><td id="recSgstAmt" class="border border-black p-1.5 text-right">0.00</td></tr><tr class="bg-gray-100 font-bold"><td class="border border-black p-1.5">Total</td><td id="recGrandTotal" class="border border-black p-1.5 text-right">0.00</td></tr></tbody></table></div>
           <div class="border border-black p-1.5 font-bold" id="recWords">Amount in Words: INR: ZERO ONLY.</div>
           <p class="text-[10px]" id="recAckText"></p>
@@ -1688,290 +1191,108 @@
 
   <script>
     (function() {
-      function formatNum(v) { return (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-      function formatDateDMY(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : (iso || '-'); }
-      function toWordsINR(num, upper) {
-        num = Math.round(Number(num) || 0);
-        if (num === 0) return upper ? 'INR: ZERO ONLY.' : 'INR Zero Only.';
-        const out = `Rupees ${num.toLocaleString('en-IN')} Only.`;
-        return upper ? 'INR: ' + out.toUpperCase() : 'INR ' + out;
-      }
-
-      function ensureFinalizedBillsArray() {
-        if (!window.db) window.db = { lrs: [], diesel: [], maint: [], finalizedBills: [] };
-        if (!Array.isArray(window.db.finalizedBills)) window.db.finalizedBills = [];
-        return window.db.finalizedBills;
-      }
+      const fmt = v => (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtDate = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : (iso || '-'); };
+      const toWords = (n, up) => { n = Math.round(Number(n) || 0); if (!n) return up ? 'INR: ZERO ONLY.' : 'INR Zero Only.'; const s = `Rupees ${n.toLocaleString('en-IN')} Only.`; return up ? 'INR: ' + s.toUpperCase() : 'INR ' + s; };
+      const getFB = () => { if (!window.db) window.db = { lrs: [], diesel: [], maint: [], finalizedBills: [] }; if (!Array.isArray(window.db.finalizedBills)) window.db.finalizedBills = []; return window.db.finalizedBills; };
 
       window.openCompanyBillModal = function() {
-        const selComp = document.getElementById('billingCompanySelect')?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
-        const hNo = document.getElementById('billingHeaderNo')?.value || 'SE/172';
-        const hDate = document.getElementById('billingHeaderDate')?.value || new Date().toISOString().slice(0, 10);
-        document.getElementById('invCompanyName').value = selComp === '__ALL__' ? 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD' : selComp;
-        document.getElementById('invBillNo').value = hNo;
-        document.getElementById('invBillDate').value = hDate;
-        window.refreshBillPreview();
-        document.getElementById('companyBillModal').classList.remove('hidden');
+        const c = billingCompanySelect?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
+        invCompanyName.value = c === '__ALL__' ? 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD' : c;
+        invBillNo.value = billingHeaderNo?.value || 'SE/172';
+        invBillDate.value = billingHeaderDate?.value || new Date().toISOString().slice(0, 10);
+        refreshBillPreview();
+        companyBillModal.classList.remove('hidden');
       };
-
-      window.closeCompanyBillModal = function() {
-        document.getElementById('companyBillModal').classList.add('hidden');
-        document.body.classList.remove('printing-bill-sheet');
-      };
+      window.closeCompanyBillModal = function() { companyBillModal.classList.add('hidden'); document.body.classList.remove('printing-bill-sheet'); };
 
       window.refreshBillPreview = function() {
-        const mode = document.getElementById('invDocMode')?.value || 'invoice';
-        const filtered = window._tempFinalBillRows || (typeof window.getFilteredBillingLRs === 'function' ? window.getFilteredBillingLRs() : []);
-        const comp = (document.getElementById('invCompanyName')?.value || '').trim();
-        const bNo = (document.getElementById('invBillNo')?.value || '-').trim() || '-';
-        const bDate = formatDateDMY(document.getElementById('invBillDate')?.value || '-');
-        const gstPct = parseFloat(document.getElementById('invGstRate')?.value ?? '18') || 0;
-        const halfGst = gstPct / 2;
-        const buyerGstin = (document.getElementById('invBuyerGstin')?.value || '').trim();
-        const buyerAddr = (document.getElementById('invBuyerAddr')?.value || '').trim();
-        const consignee = (document.getElementById('invConsignee')?.value || '').trim();
-        const goodsDesc = (document.getElementById('invGoodsDesc')?.value || 'FLY ASH BLOCK').trim();
-        const pkgs = (document.getElementById('invPackages')?.value || '880').trim();
-
-        const subtotal = filtered.reduce((a, b) => a + (Number(b.total) || 0), 0);
-        const cgstAmt = Math.round((subtotal * halfGst) / 100);
-        const sgstAmt = Math.round((subtotal * halfGst) / 100);
-        const grandTotal = Math.round(subtotal + cgstAmt + sgstAmt);
-
+        const mode = invDocMode.value, rows = window._tempFinalBillRows || getFilteredBillingLRs();
+        const comp = invCompanyName.value.trim(), bNo = invBillNo.value.trim() || '-', bDate = fmtDate(invBillDate.value || '-');
+        const gst = parseFloat(invGstRate.value) || 0, half = gst / 2;
+        const sub = rows.reduce((a, b) => a + (+b.total || 0), 0), cg = Math.round((sub * half) / 100), sg = Math.round((sub * half) / 100), gt = Math.round(sub + cg + sg);
         const isRec = mode === 'receiving';
-        document.getElementById('taxInvoiceView').classList.toggle('hidden', isRec);
-        document.getElementById('receivingCopyView').classList.toggle('hidden', !isRec);
-
+        taxInvoiceView.classList.toggle('hidden', isRec); receivingCopyView.classList.toggle('hidden', !isRec);
         if (!isRec) {
-          document.getElementById('sheetBillNo').innerText = bNo;
-          document.getElementById('sheetBillDate').innerText = bDate;
-          document.getElementById('sheetCompany').innerText = comp;
-          document.getElementById('sheetBuyerAddr').innerText = buyerAddr;
-          document.getElementById('sheetBuyerGstin').innerText = buyerGstin;
-          document.getElementById('sheetConsignee').innerText = consignee;
-          document.getElementById('sheetConsigneeGstin').innerText = buyerGstin;
-          document.getElementById('sheetRows').innerHTML = filtered.length ? filtered.map(x => {
-            const p = (x.route || '').split(' - ');
-            const amt = Number(x.total) || 0;
-            return `<tr><td class="border border-black p-1.5">${formatDateDMY(x.date)}</td><td class="border border-black p-1.5">${goodsDesc}</td><td class="border border-black p-1.5">${x.invoiceNo || x.no || '-'}</td><td class="border border-black p-1.5">${x.truck || '-'}</td><td class="border border-black p-1.5">${x.from || p[0] || '-'}</td><td class="border border-black p-1.5">${x.to || p.slice(1).join(' - ') || '-'}</td><td class="border border-black p-1.5 text-right">${formatNum(amt)}</td><td class="border border-black p-1.5 text-right font-semibold">${formatNum(amt)}</td></tr>`;
-          }).join('') : '<tr><td colspan="8" class="border border-black p-4 text-center">No LRs selected.</td></tr>';
-          document.getElementById('sheetSubtotal').innerText = '₹' + formatNum(subtotal);
-          document.getElementById('sheetCgstPct').innerText = halfGst;
-          document.getElementById('sheetSgstPct').innerText = halfGst;
-          document.getElementById('sheetCgstAmt').innerText = '₹' + formatNum(cgstAmt);
-          document.getElementById('sheetSgstAmt').innerText = '₹' + formatNum(sgstAmt);
-          document.getElementById('sheetGrandTotal').innerText = formatNum(grandTotal);
-          document.getElementById('sheetWords').innerText = 'Amount in Words: ' + toWordsINR(grandTotal, false);
+          sheetBillNo.innerText = bNo; sheetBillDate.innerText = bDate; sheetCompany.innerText = comp;
+          sheetBuyerAddr.innerText = invBuyerAddr.value; sheetBuyerGstin.innerText = invBuyerGstin.value;
+          sheetConsignee.innerText = invConsignee.value; sheetConsigneeGstin.innerText = invBuyerGstin.value;
+          sheetRows.innerHTML = rows.length ? rows.map(x => { const p = (x.route || '').split(' - '), amt = +x.total || 0; return `<tr><td class="border border-black p-1.5">${fmtDate(x.date)}</td><td class="border border-black p-1.5">${invGoodsDesc.value}</td><td class="border border-black p-1.5">${x.invoiceNo||x.no||'-'}</td><td class="border border-black p-1.5">${x.truck||'-'}</td><td class="border border-black p-1.5">${x.from||p[0]||'-'}</td><td class="border border-black p-1.5">${x.to||p.slice(1).join(' - ')||'-'}</td><td class="border border-black p-1.5 text-right">${fmt(amt)}</td><td class="border border-black p-1.5 text-right">${fmt(amt)}</td></tr>`; }).join('') : '<tr><td colspan="8" class="border border-black p-4 text-center">No LRs selected.</td></tr>';
+          sheetSubtotal.innerText = '₹' + fmt(sub); sheetCgstPct.innerText = half; sheetSgstPct.innerText = half;
+          sheetCgstAmt.innerText = '₹' + fmt(cg); sheetSgstAmt.innerText = '₹' + fmt(sg); sheetGrandTotal.innerText = fmt(gt);
+          sheetWords.innerText = 'Amount in Words: ' + toWords(gt, false);
         } else {
-          document.getElementById('recBillNo').innerText = bNo;
-          document.getElementById('recBillDate').innerText = bDate;
-          document.getElementById('recInvRefs').innerText = filtered.map(x => x.invoiceNo || x.no).filter(Boolean).join(', ') || '-';
-          document.getElementById('recBilledTo').innerText = `${comp}, ${buyerAddr}`;
-          document.getElementById('recBuyerGstin').innerText = buyerGstin;
-          document.getElementById('recConsignee').innerText = consignee;
-          document.getElementById('recRows').innerHTML = filtered.length ? filtered.map((x, i) => `<tr><td class="border border-black p-1.5">${i + 1}</td><td class="border border-black p-1.5">${formatDateDMY(x.date)}</td><td class="border border-black p-1.5">${goodsDesc}</td><td class="border border-black p-1.5">${x.truck || '-'}</td><td class="border border-black p-1.5">${x.route || '-'}</td><td class="border border-black p-1.5 text-right">${pkgs}</td><td class="border border-black p-1.5 text-right font-semibold">${formatNum(x.total || 0)}</td></tr>`).join('') : '<tr><td colspan="7" class="border border-black p-4 text-center">No LRs selected.</td></tr>';
-          document.getElementById('recSubtotal').innerText = formatNum(subtotal);
-          document.getElementById('recCgstLbl').innerText = `${halfGst}% CGST`;
-          document.getElementById('recSgstLbl').innerText = `${halfGst}% SGST`;
-          document.getElementById('recCgstAmt').innerText = formatNum(cgstAmt);
-          document.getElementById('recSgstAmt').innerText = formatNum(sgstAmt);
-          document.getElementById('recGrandTotal').innerText = formatNum(grandTotal);
-          document.getElementById('recWords').innerText = 'Amount in Words: ' + toWordsINR(grandTotal, true);
-          document.getElementById('recAckText').innerText = `Received original Tax Invoice for Bill No. ${bNo} dated ${bDate} for INR ${formatNum(grandTotal)}.`;
+          recBillNo.innerText = bNo; recBillDate.innerText = bDate; recInvRefs.innerText = rows.map(x=>x.invoiceNo||x.no).filter(Boolean).join(', ') || '-';
+          recBilledTo.innerText = `${comp}, ${invBuyerAddr.value}`; recBuyerGstin.innerText = invBuyerGstin.value; recConsignee.innerText = invConsignee.value;
+          recRows.innerHTML = rows.length ? rows.map((x,i)=>`<tr><td class="border border-black p-1.5">${i+1}</td><td class="border border-black p-1.5">${fmtDate(x.date)}</td><td class="border border-black p-1.5">${invGoodsDesc.value}</td><td class="border border-black p-1.5">${x.truck||'-'}</td><td class="border border-black p-1.5">${x.route||'-'}</td><td class="border border-black p-1.5 text-right">${invPackages.value}</td><td class="border border-black p-1.5 text-right">${fmt(x.total||0)}</td></tr>`).join('') : '<tr><td colspan="7" class="border border-black p-4 text-center">No LRs selected.</td></tr>';
+          recSubtotal.innerText = fmt(sub); recCgstLbl.innerText = `${half}% CGST`; recSgstLbl.innerText = `${half}% SGST`;
+          recCgstAmt.innerText = fmt(cg); recSgstAmt.innerText = fmt(sg); recGrandTotal.innerText = fmt(gt);
+          recWords.innerText = 'Amount in Words: ' + toWords(gt, true);
+          recAckText.innerText = `Received original Tax Invoice for Bill No. ${bNo} dated ${bDate} for INR ${fmt(gt)}.`;
         }
       };
 
       window.finalizeCurrentBillSnapshot = function() {
-        const mode = document.getElementById('invDocMode')?.value || 'invoice';
-        const filtered = typeof window.getFilteredBillingLRs === 'function' ? window.getFilteredBillingLRs() : [];
-        if (!filtered.length) return false;
-
-        const comp = (document.getElementById('invCompanyName')?.value || '').trim();
-        const bNo = (document.getElementById('invBillNo')?.value || '-').trim() || '-';
-        const bDate = (document.getElementById('invBillDate')?.value || new Date().toISOString().slice(0, 10)).trim();
-        const gstPct = parseFloat(document.getElementById('invGstRate')?.value ?? '18') || 0;
-        const halfGst = gstPct / 2;
-        const buyerGstin = (document.getElementById('invBuyerGstin')?.value || '').trim();
-        const buyerAddr = (document.getElementById('invBuyerAddr')?.value || '').trim();
-        const consignee = (document.getElementById('invConsignee')?.value || '').trim();
-        const goodsDesc = (document.getElementById('invGoodsDesc')?.value || 'FLY ASH BLOCK').trim();
-        const pkgs = (document.getElementById('invPackages')?.value || '880').trim();
-        const selSite = document.getElementById('billingSiteSelect')?.value || '__ALL__';
-
-        const subtotal = filtered.reduce((a, b) => a + (Number(b.total) || 0), 0);
-        const cgstAmt = Math.round((subtotal * halfGst) / 100);
-        const sgstAmt = Math.round((subtotal * halfGst) / 100);
-        const grandTotal = Math.round(subtotal + cgstAmt + sgstAmt);
-        const lrIds = filtered.map(x => x.id);
-
-        const list = ensureFinalizedBillsArray();
+        const rows = getFilteredBillingLRs(); if (!rows.length) return false;
+        const bNo = invBillNo.value.trim() || '-', bDate = invBillDate.value || new Date().toISOString().slice(0, 10);
+        const gst = parseFloat(invGstRate.value) || 0, half = gst / 2;
+        const sub = rows.reduce((a, b) => a + (+b.total || 0), 0), cg = Math.round((sub * half) / 100), sg = Math.round((sub * half) / 100), gt = Math.round(sub + cg + sg);
+        const lrIds = rows.map(x => x.id);
         const snap = {
-          id: Date.now(),
-          fy: typeof getFYFromDate === 'function' ? getFYFromDate(bDate) : '',
-          mode, billNo: bNo, billDate: bDate, company: comp,
-          site: selSite === '__ALL__' ? 'All Sites' : selSite,
-          buyerGstin, buyerAddr, consignee, goodsDesc, pkgs, gstPct,
-          subtotal, gstAmt: cgstAmt + sgstAmt, grandTotal,
-          lrCount: filtered.length, lrIds,
-          lrSnapshots: filtered.map(x => ({ id: x.id, date: x.date, invoiceNo: x.invoiceNo || x.no || '-', truck: x.truck || '-', from: x.from || '', to: x.to || '', route: x.route || '', weight: Number(x.weight) || 0, total: Number(x.total) || 0 })),
-          status: 'Sent', savedAt: new Date().toISOString()
+          id: Date.now(), fy: getFYFromDate(bDate), mode: invDocMode.value, billNo: bNo, billDate: bDate,
+          company: invCompanyName.value.trim(), site: billingSiteSelect.value === '__ALL__' ? 'All Sites' : billingSiteSelect.value,
+          buyerGstin: invBuyerGstin.value, buyerAddr: invBuyerAddr.value, consignee: invConsignee.value,
+          goodsDesc: invGoodsDesc.value, pkgs: invPackages.value, gstPct: gst,
+          subtotal: sub, gstAmt: cg + sg, grandTotal: gt, lrCount: rows.length, lrIds,
+          lrSnapshots: rows.map(x => ({ id: x.id, date: x.date, invoiceNo: x.invoiceNo || x.no || '-', truck: x.truck || '-', from: x.from || '', to: x.to || '', route: x.route || '', weight: +x.weight || 0, total: +x.total || 0 })),
+          status: 'Sent'
         };
-        list.unshift(snap);
-
-        lrIds.forEach(id => {
-          const idx = (window.db.lrs || []).findIndex(x => x.id === id);
-          if (idx !== -1) {
-            window.db.lrs[idx].billNo = bNo;
-            window.db.lrs[idx].billDate = bDate;
-            window.db.lrs[idx].isFinalized = true;
-            window.db.lrs[idx].finalizedBillId = snap.id;
-            if ((window.db.lrs[idx].billStatus || 'Pending') === 'Pending') window.db.lrs[idx].billStatus = 'Sent';
-          }
-        });
-
-        selectedBillingIds.clear();
-        billingSelectionTouched = false;
-        if (typeof saveDB === 'function') saveDB();
+        getFB().unshift(snap);
+        lrIds.forEach(id => { const i = (window.db.lrs||[]).findIndex(x=>x.id===id); if (i!==-1) { window.db.lrs[i].billNo=bNo; window.db.lrs[i].billDate=bDate; window.db.lrs[i].isFinalized=true; window.db.lrs[i].finalizedBillId=snap.id; if ((window.db.lrs[i].billStatus||'Pending')==='Pending') window.db.lrs[i].billStatus='Sent'; } });
+        selectedBillingIds.clear(); billingSelectionTouched = false;
+        saveDB();
         return true;
       };
 
-      window.saveFinalizedBillManual = function() {
-        window.refreshBillPreview();
-        if (!window.finalizeCurrentBillSnapshot()) {
-          alert('Please select at least one LR in Company Billing.');
-          return;
-        }
-        window.closeCompanyBillModal();
-        switchTab('finalbills');
-      };
-
-      window.printCompanyBillSheet = function() {
-        window.refreshBillPreview();
-        window.finalizeCurrentBillSnapshot();
-        document.body.classList.add('printing-bill-sheet');
-        setTimeout(() => {
-          try { window.print(); } finally { setTimeout(() => document.body.classList.remove('printing-bill-sheet'), 600); }
-        }, 120);
-      };
-
-      function getFilteredFinalizedBills() {
-        const activeFY = typeof getActiveFY === 'function' ? getActiveFY() : '__ALL__';
-        const compF = document.getElementById('finalBillsCompanyFilter')?.value || '__ALL__';
-        const stF = document.getElementById('finalBillsStatusFilter')?.value || '__ALL__';
-        const modeF = document.getElementById('finalBillsModeFilter')?.value || '__ALL__';
-        return ensureFinalizedBillsArray().filter(b => {
-          const bFY = b.fy || (typeof getFYFromDate === 'function' ? getFYFromDate(b.billDate) : activeFY);
-          const mFY = activeFY === '__ALL__' || bFY === activeFY;
-          const mC = compF === '__ALL__' || (b.company || '').toLowerCase() === compF.toLowerCase();
-          const mS = stF === '__ALL__' || (b.status || 'Sent') === stF;
-          const mM = modeF === '__ALL__' || (b.mode || 'invoice') === modeF;
-          return mFY && mC && mS && mM;
-        });
-      }
+      window.saveFinalizedBillManual = function() { refreshBillPreview(); if (!finalizeCurrentBillSnapshot()) return alert('Select at least one LR.'); closeCompanyBillModal(); switchTab('finalbills'); };
+      window.printCompanyBillSheet = function() { refreshBillPreview(); finalizeCurrentBillSnapshot(); document.body.classList.add('printing-bill-sheet'); setTimeout(() => { try { window.print(); } finally { setTimeout(() => document.body.classList.remove('printing-bill-sheet'), 600); } }, 120); };
 
       window.renderFinalizedBills = function() {
-        const tbody = document.getElementById('finalBillsTable');
-        const compSel = document.getElementById('finalBillsCompanyFilter');
-        if (!tbody) return;
-        const all = ensureFinalizedBillsArray();
-        if (compSel) {
-          const prev = compSel.value || '__ALL__';
-          const comps = Array.from(new Set(all.map(b => (b.company || '').trim()).filter(Boolean))).sort();
-          compSel.innerHTML = '<option value="__ALL__">All Companies</option>' + comps.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
-          if (prev === '__ALL__' || comps.some(c => c.toLowerCase() === prev.toLowerCase())) compSel.value = prev;
+        const list = getFB(), fy = getActiveFY(), cF = finalBillsCompanyFilter?.value || '__ALL__', sF = finalBillsStatusFilter?.value || '__ALL__', mF = finalBillsModeFilter?.value || '__ALL__';
+        if (finalBillsCompanyFilter) {
+          const prev = finalBillsCompanyFilter.value || '__ALL__', comps = Array.from(new Set(list.map(b => (b.company||'').trim()).filter(Boolean))).sort();
+          finalBillsCompanyFilter.innerHTML = '<option value="__ALL__">All Companies</option>' + comps.map(c => `<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
+          if (prev === '__ALL__' || comps.some(c => c.toLowerCase() === prev.toLowerCase())) finalBillsCompanyFilter.value = prev;
         }
-        const rows = getFilteredFinalizedBills();
-        const totalAmt = rows.reduce((a, b) => a + (Number(b.grandTotal) || 0), 0);
-        const paidAmt = rows.filter(b => (b.status || 'Sent') === 'Paid').reduce((a, b) => a + (Number(b.grandTotal) || 0), 0);
+        const rows = list.filter(b => (fy==='__ALL__'||(b.fy||getFYFromDate(b.billDate))===fy) && (cF==='__ALL__'||(b.company||'').toLowerCase()===cF.toLowerCase()) && (sF==='__ALL__'||(b.status||'Sent')===sF) && (mF==='__ALL__'||(b.mode||'invoice')===mF));
+        const tot = rows.reduce((a,b)=>a+(+b.grandTotal||0),0), paid = rows.filter(b=>b.status==='Paid').reduce((a,b)=>a+(+b.grandTotal||0),0);
         document.getElementById('fb-total-count').innerText = `${rows.length} Bills`;
-        document.getElementById('fb-total-amt').innerText = '₹' + Math.round(totalAmt).toLocaleString('en-IN');
-        document.getElementById('fb-pending-amt').innerText = '₹' + Math.round(totalAmt - paidAmt).toLocaleString('en-IN');
-        document.getElementById('fb-paid-amt').innerText = '₹' + Math.round(paidAmt).toLocaleString('en-IN');
-
-        if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-slate-400">No finalized bills yet.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = rows.map(b => {
-          const st = b.status || 'Sent';
-          return `<tr>
-            <td class="p-3">${b.billDate || '-'}</td>
-            <td class="p-3 font-bold">${b.billNo || '-'}</td>
-            <td class="p-3">${b.mode === 'receiving' ? 'Receiving Copy' : 'Tax Invoice'}</td>
-            <td class="p-3">${b.company || '-'}</td>
-            <td class="p-3">${b.site || '-'}</td>
-            <td class="p-3 text-right">${b.lrCount || 0}</td>
-            <td class="p-3 text-right">₹${Math.round(Number(b.subtotal) || 0).toLocaleString('en-IN')}</td>
-            <td class="p-3 text-right">₹${Math.round(Number(b.gstAmt) || 0).toLocaleString('en-IN')}</td>
-            <td class="p-3 text-right font-bold text-emerald-700">₹${Math.round(Number(b.grandTotal) || 0).toLocaleString('en-IN')}</td>
-            <td class="p-3"><select onchange="updateFinalBillStatus(${b.id}, this.value)" class="px-2 py-1 border rounded text-xs font-semibold bg-white no-print"><option value="Pending" ${st === 'Pending' ? 'selected' : ''}>Pending</option><option value="Sent" ${st === 'Sent' ? 'selected' : ''}>Sent</option><option value="Paid" ${st === 'Paid' ? 'selected' : ''}>Paid</option></select></td>
-            <td class="p-3 no-print space-x-2"><button type="button" onclick="reopenFinalizedBill(${b.id})" class="text-blue-600 text-xs font-bold hover:underline">View</button><button type="button" onclick="deleteFinalizedBill(${b.id})" class="text-rose-600 text-xs font-bold hover:underline">Delete</button></td>
-          </tr>`;
-        }).join('');
+        document.getElementById('fb-total-amt').innerText = '₹'+Math.round(tot).toLocaleString('en-IN');
+        document.getElementById('fb-pending-amt').innerText = '₹'+Math.round(tot-paid).toLocaleString('en-IN');
+        document.getElementById('fb-paid-amt').innerText = '₹'+Math.round(paid).toLocaleString('en-IN');
+        finalBillsTable.innerHTML = rows.length ? rows.map(b => `<tr><td class="p-3">${b.billDate||'-'}</td><td class="p-3 font-bold">${b.billNo||'-'}</td><td class="p-3">${b.mode==='receiving'?'Receiving Copy':'Tax Invoice'}</td><td class="p-3">${b.company||'-'}</td><td class="p-3">${b.site||'-'}</td><td class="p-3 text-right">${b.lrCount||0}</td><td class="p-3 text-right">₹${Math.round(+b.subtotal||0).toLocaleString('en-IN')}</td><td class="p-3 text-right">₹${Math.round(+b.gstAmt||0).toLocaleString('en-IN')}</td><td class="p-3 text-right font-bold text-emerald-700">₹${Math.round(+b.grandTotal||0).toLocaleString('en-IN')}</td><td class="p-3"><select onchange="updateFinalBillStatus(${b.id},this.value)" class="px-2 py-1 border rounded text-xs bg-white no-print"><option value="Pending" ${b.status==='Pending'?'selected':''}>Pending</option><option value="Sent" ${b.status==='Sent'?'selected':''}>Sent</option><option value="Paid" ${b.status==='Paid'?'selected':''}>Paid</option></select></td><td class="p-3 no-print space-x-2"><button onclick="reopenFinalizedBill(${b.id})" class="text-blue-600 text-xs font-bold hover:underline">View</button><button onclick="deleteFinalizedBill(${b.id})" class="text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`).join('') : '<tr><td colspan="11" class="p-6 text-center text-slate-400">No finalized bills.</td></tr>';
       };
 
-      window.updateFinalBillStatus = function(id, status) {
-        const list = ensureFinalizedBillsArray();
-        const idx = list.findIndex(b => b.id === id);
-        if (idx === -1) return;
-        list[idx].status = status;
-        (list[idx].lrIds || []).forEach(lrId => {
-          const lIdx = (window.db.lrs || []).findIndex(x => x.id === lrId);
-          if (lIdx !== -1) window.db.lrs[lIdx].billStatus = status;
-        });
-        saveDB();
-      };
-
+      window.updateFinalBillStatus = function(id, st) { const b = getFB().find(x=>x.id===id); if (!b) return; b.status = st; (b.lrIds||[]).forEach(lrId => { const i=(window.db.lrs||[]).findIndex(x=>x.id===lrId); if(i!==-1) window.db.lrs[i].billStatus=st; }); saveDB(); };
       window.deleteFinalizedBill = function(id) {
-        if (!confirm('Ha Final Bill delete kelyavar tyatil LRs parat Company Billing (part billing) madhe distil. Pudhe jayche ka?')) return;
-        const current = ensureFinalizedBillsArray();
-        const target = current.find(b => b.id === id);
-        const remaining = current.filter(b => b.id !== id);
-        window.db.finalizedBills = remaining;
-
-        if (target && Array.isArray(target.lrIds)) {
-          const stillUsed = new Set();
-          remaining.forEach(b => (b.lrIds || []).forEach(lrId => stillUsed.add(lrId)));
-          target.lrIds.forEach(lrId => {
-            if (!stillUsed.has(lrId)) {
-              const lIdx = (window.db.lrs || []).findIndex(x => x.id === lrId);
-              if (lIdx !== -1) {
-                window.db.lrs[lIdx].isFinalized = false;
-                delete window.db.lrs[lIdx].finalizedBillId;
-                window.db.lrs[lIdx].billNo = '';
-                if (window.db.lrs[lIdx].billStatus === 'Sent') window.db.lrs[lIdx].billStatus = 'Pending';
-              }
-            }
-          });
+        if (!confirm('Delete kelyavar LRs parat Company Billing madhe yetil. Pudhe jayche ka?')) return;
+        const cur = getFB(), target = cur.find(b=>b.id===id), rem = cur.filter(b=>b.id!==id);
+        window.db.finalizedBills = rem;
+        if (target?.lrIds) {
+          const still = new Set(); rem.forEach(b=>(b.lrIds||[]).forEach(x=>still.add(x)));
+          target.lrIds.forEach(lrId => { if (!still.has(lrId)) { const i=(window.db.lrs||[]).findIndex(x=>x.id===lrId); if(i!==-1){ window.db.lrs[i].isFinalized=false; delete window.db.lrs[i].finalizedBillId; window.db.lrs[i].billNo=''; if(window.db.lrs[i].billStatus==='Sent') window.db.lrs[i].billStatus='Pending'; } } });
         }
-        selectedBillingIds.clear();
-        billingSelectionTouched = false;
-        saveDB();
+        selectedBillingIds.clear(); billingSelectionTouched = false; saveDB();
       };
-
       window.reopenFinalizedBill = function(id) {
-        const b = ensureFinalizedBillsArray().find(x => x.id === id);
-        if (!b) return;
-        document.getElementById('invDocMode').value = b.mode || 'invoice';
-        document.getElementById('invCompanyName').value = b.company || '';
-        document.getElementById('invBillNo').value = b.billNo || '';
-        document.getElementById('invBillDate').value = b.billDate || '';
-        document.getElementById('invGstRate').value = String(b.gstPct ?? 18);
-        document.getElementById('invBuyerGstin').value = b.buyerGstin || '';
-        document.getElementById('invBuyerAddr').value = b.buyerAddr || '';
-        document.getElementById('invConsignee').value = b.consignee || '';
-        document.getElementById('invGoodsDesc').value = b.goodsDesc || 'FLY ASH BLOCK';
-        document.getElementById('invPackages').value = b.pkgs || '880';
-        window._tempFinalBillRows = Array.isArray(b.lrSnapshots) ? b.lrSnapshots : [];
-        window.refreshBillPreview();
-        window._tempFinalBillRows = null;
-        document.getElementById('companyBillModal').classList.remove('hidden');
+        const b = getFB().find(x=>x.id===id); if (!b) return;
+        invDocMode.value=b.mode||'invoice'; invCompanyName.value=b.company||''; invBillNo.value=b.billNo||''; invBillDate.value=b.billDate||''; invGstRate.value=String(b.gstPct??18);
+        invBuyerGstin.value=b.buyerGstin||''; invBuyerAddr.value=b.buyerAddr||''; invConsignee.value=b.consignee||''; invGoodsDesc.value=b.goodsDesc||'FLY ASH BLOCK'; invPackages.value=b.pkgs||'880';
+        window._tempFinalBillRows = b.lrSnapshots || []; refreshBillPreview(); window._tempFinalBillRows = null; companyBillModal.classList.remove('hidden');
       };
-
       window.exportFinalizedBillsCSV = function() {
-        const rows = getFilteredFinalizedBills();
-        let csv = 'FY,Bill Date,Bill No,Type,Company,Site,LR Count,Subtotal,GST,Grand Total,Status\n';
-        rows.forEach(b => { csv += `${b.fy || ''},${b.billDate || ''},"${b.billNo || ''}",${b.mode},"${(b.company || '').replace(/"/g, '""')}",${b.site || ''},${b.lrCount || 0},${b.subtotal || 0},${b.gstAmt || 0},${b.grandTotal || 0},${b.status || 'Sent'}\n`; });
+        let csv = 'Bill Date,Bill No,Type,Company,Site,LRs,Subtotal,GST,Grand Total,Status\n';
+        getFB().forEach(b => { csv += `${b.billDate||''},"${b.billNo||''}",${b.mode},"${(b.company||'').replace(/"/g,'""')}",${b.site||''},${b.lrCount||0},${b.subtotal||0},${b.gstAmt||0},${b.grandTotal||0},${b.status||'Sent'}\n`; });
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Final_Bills.csv'; a.click();
       };
     })();

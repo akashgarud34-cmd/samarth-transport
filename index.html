@@ -932,10 +932,19 @@
       const wtMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:MT|M\.T\.?|TON|TONS|TONNES)\b/i);
       if (wtMatch) weight = parseFloat(wtMatch[1]) || 0;
 
+      // Bill To (Consignor) & Ship To (Consignee)
+      let consignor = '';
+      let consignee = '';
+      const billToMatch = text.match(/(?:buyer\s*\(?bill\s*to\)?|bill\s*to|consignor|supplier|seller|from\s*party)[:\s\-]+([^\n,|]+)/i);
+      const shipToMatch = text.match(/(?:consignee\s*\(?ship\s*to\)?|ship(?:ped)?\s*to|consignee|receiver)[:\s\-]+([^\n,|]+)/i);
+      if (billToMatch) consignor = cleanPartyValue(billToMatch[1]);
+      if (shipToMatch) consignee = cleanPartyValue(shipToMatch[1]);
+
       // Party / Company
       let party = '';
       const partyMatch = text.match(/(?:B\s*G\s*SHIRKE[^\n]*|SHREE\s*CEMENT[^\n]*|ULTRATECH[^\n]*|DALMIA[^\n]*|JK\s*CEMENT[^\n]*|APL\s*APOLLO[^\n]*|VISAKA[^\n]*|SAHYADRI[^\n]*)/i);
-      if (partyMatch) party = partyMatch[0].trim();
+      if (partyMatch) party = cleanPartyValue(partyMatch[0]);
+      if (!consignee && party) consignee = party;
 
       // From / To
       let from = '';
@@ -951,15 +960,19 @@
       const amtMatch = text.match(/(?:grand\s*total|total\s*freight|freight|amount|net\s*amount|payable)[:\s₹Rs\.]*([0-9,]+(?:\.\d{1,2})?)/i);
       if (amtMatch) total = parseFloat(amtMatch[1].replace(/,/g, '')) || 0;
 
-      return { invoiceNo, date, truck, party, from: pair.from || from, to: pair.to || to, weight, total };
+      return { invoiceNo, date, truck, party, consignor, consignee, from: pair.from || from, to: pair.to || to, weight, total };
     }
 
     function applyScannedDataToForm(data) {
       if (!data) return;
+      const cnor = cleanPartyValue(data.billTo || data.consignor || data.buyer || data.supplier || data.fromParty || '');
+      const cnee = cleanPartyValue(data.shipTo || data.consignee || data.party || '');
       if (data.date && document.getElementById('lrDate')) document.getElementById('lrDate').value = data.date;
       if (data.invoiceNo && document.getElementById('lrInvoiceNo')) document.getElementById('lrInvoiceNo').value = data.invoiceNo;
       if (data.truck && document.getElementById('lrTruck')) document.getElementById('lrTruck').value = data.truck.toUpperCase();
-      if (data.party && document.getElementById('lrParty')) document.getElementById('lrParty').value = data.party;
+      if (data.party && document.getElementById('lrParty')) document.getElementById('lrParty').value = cleanPartyValue(data.party);
+      if (cnor && document.getElementById('lrConsignor')) document.getElementById('lrConsignor').value = cnor;
+      if (cnee && document.getElementById('lrConsignee')) document.getElementById('lrConsignee').value = cnee;
       if (data.from && document.getElementById('lrFrom')) document.getElementById('lrFrom').value = data.from;
       if (data.to && document.getElementById('lrTo')) document.getElementById('lrTo').value = data.to;
       if (data.weight && Number(data.weight) > 0 && document.getElementById('lrWeight')) {
@@ -1029,7 +1042,7 @@
         const payload = {
           contents: [{
             parts: [
-              { text: 'Extract transport LR/invoice fields as strict JSON only: {"invoiceNo":"","date":"YYYY-MM-DD","truck":"","party":"","from":"","to":"","weight":0,"total":0}. No markdown.' },
+              { text: 'Extract transport LR/invoice fields as strict JSON only: {"invoiceNo":"","date":"YYYY-MM-DD","truck":"","party":"","consignor":"","consignee":"","billTo":"","shipTo":"","from":"","to":"","weight":0,"total":0}. IMPORTANT: Map "Buyer (Bill to)" / "Bill To" to both "billTo" and "consignor", and map "Consignee (Ship to)" / "Ship To" to both "shipTo" and "consignee". No markdown.' },
               { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
             ]
           }]

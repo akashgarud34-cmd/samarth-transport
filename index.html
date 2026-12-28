@@ -1793,7 +1793,7 @@
       });
     }
 
-    function getFilteredBillingLRs() {
+    window.getFilteredBillingLRs = function getFilteredBillingLRs() {
       const matching = getBillingCompanyAndSiteFilteredLRs();
       if (!billingSelectionTouched) return matching;
       return matching.filter(x => selectedBillingIds.has(x.id));
@@ -2390,6 +2390,7 @@
           <p class="text-[11px] text-slate-300">Exact PDF Format • Single-page A4 • SAMARTH ENTERPRISES</p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="saveFinalizedBillManual()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">Save to Finalized Bills</button>
           <button type="button" onclick="printCompanyBillSheet()" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg text-xs font-bold">Print / Save PDF</button>
           <button type="button" onclick="closeCompanyBillModal()" class="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-bold">Close ✕</button>
         </div>
@@ -2832,7 +2833,7 @@
 
       window.finalizeCurrentBillSnapshot = function() {
         const mode = document.getElementById('invDocMode')?.value || 'invoice';
-        const filtered = typeof getFilteredBillingLRs === 'function' ? getFilteredBillingLRs() : [];
+        const getBillingFn = window.getFilteredBillingLRs || (typeof getFilteredBillingLRs === "function" ? getFilteredBillingLRs : null); const filtered = getBillingFn ? getBillingFn() : [];
         if (!filtered.length) return;
         const comp = (document.getElementById('invCompanyName')?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD').trim();
         const bNo = (document.getElementById('invBillNo')?.value || '-').trim() || '-';
@@ -2914,13 +2915,36 @@
         if (typeof saveDB === 'function') saveDB();
       };
 
+      window.saveFinalizedBillManual = function() {
+        try {
+          window.refreshBillPreview();
+          window.finalizeCurrentBillSnapshot();
+          alert('Bill Finalized Bills madhe save zale ahe! (Company Billing madhun hide zale ahe.)');
+        } catch (err) {
+          alert('Save error: ' + (err.message || err));
+        }
+      };
+
       window.printCompanyBillSheet = function() {
-        try { window.finalizeCurrentBillSnapshot(); } catch (_) {}
+        try {
+          if (typeof window.refreshBillPreview === 'function') window.refreshBillPreview();
+        } catch (err) {
+          console.warn('Preview refresh error:', err);
+        }
+        try {
+          if (typeof window.finalizeCurrentBillSnapshot === 'function') window.finalizeCurrentBillSnapshot();
+        } catch (err) {
+          console.error('Finalize snapshot error:', err);
+          alert('Note: Bill print hot ahe, pan snapshot save madhe error ala: ' + (err.message || err));
+        }
         document.body.classList.add('printing-bill-sheet');
         setTimeout(() => {
-          window.print();
-          setTimeout(() => document.body.classList.remove('printing-bill-sheet'), 500);
-        }, 100);
+          try {
+            window.print();
+          } finally {
+            setTimeout(() => document.body.classList.remove('printing-bill-sheet'), 600);
+          }
+        }, 120);
       };
 
       function getFilteredFinalizedBills() {

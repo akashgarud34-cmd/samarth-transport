@@ -852,6 +852,9 @@
       if (!sel) return;
       localStorage.setItem(FY_STORAGE, sel.value);
       updateFYBadge();
+      const savedKey = localStorage.getItem(KEY_STORAGE) || '';
+      const keyInp = document.getElementById('geminiApiKey');
+      if (keyInp && savedKey) keyInp.value = savedKey;
       if (window.renderAll) window.renderAll();
     }
     function updateFYBadge() {
@@ -893,6 +896,157 @@
     }
     async function deletePhotoFromDB(id) {
       try { const db = await openPhotoDB(); db.transaction(PHOTO_STORE, 'readwrite').objectStore(PHOTO_STORE).delete(String(id)); } catch (_) {}
+    }
+
+
+    function extractInvoiceFieldsFromText(rawText) {
+      const text = String(rawText || '').replace(/\r/g, '\n');
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const joined = lines.join(' ');
+
+      // Invoice No
+      let invoiceNo = '';
+      const invMatch = text.match(/(?:invoice|inv|bill|lr|challan|memo)\s*(?:no\.?|number|#|:)?\s*([A-Z0-9\-\/]{3,25})/i);
+      if (invMatch) invoiceNo = invMatch[1].trim();
+
+      // Date (YYYY-MM-DD or DD/MM/YYYY or DD-MM-YYYY)
+      let date = '';
+      const isoMatch = text.match(/\b(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])\b/);
+      if (isoMatch) {
+        date = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+      } else {
+        const dmyMatch = text.match(/\b(0[1-9]|[12]\d|3[01])[-\/.](0[1-9]|1[0-2])[-\/.](20\d{2}|\d{2})\b/);
+        if (dmyMatch) {
+          const y = dmyMatch[3].length === 2 ? '20' + dmyMatch[3] : dmyMatch[3];
+          date = `${y}-${dmyMatch[2]}-${dmyMatch[1]}`;
+        }
+      }
+
+      // Truck / Vehicle No (MH 12 XX 1234)
+      let truck = '';
+      const truckMatch = text.match(/\b([A-Z]{2}\s*\d{1,2}\s*[A-Z]{1,3}\s*\d{3,4})\b/i);
+      if (truckMatch) truck = truckMatch[1].toUpperCase().replace(/\s+/g, ' ').trim();
+
+      // Weight (MT)
+      let weight = 0;
+      const wtMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:MT|M\.T\.?|TON|TONS|TONNES)\b/i);
+      if (wtMatch) weight = parseFloat(wtMatch[1]) || 0;
+
+      // Party / Company
+      let party = '';
+      const partyMatch = text.match(/(?:B\s*G\s*SHIRKE[^\n]*|SHREE\s*CEMENT[^\n]*|ULTRATECH[^\n]*|DALMIA[^\n]*|JK\s*CEMENT[^\n]*|APL\s*APOLLO[^\n]*|VISAKA[^\n]*|SAHYADRI[^\n]*)/i);
+      if (partyMatch) party = partyMatch[0].trim();
+
+      // From / To
+      let from = '';
+      let to = '';
+      const fromMatch = text.match(/(?:from|origin|loading|dispatch(?:ed)?\s*from)[:\s\-]+([^\n,|]+)/i);
+      const toMatch = text.match(/(?:to|dest(?:ination)?|unloading|site|ship\s*to)[:\s\-]+([^\n,|]+)/i);
+      if (fromMatch) from = fromMatch[1].trim();
+      if (toMatch) to = toMatch[1].trim();
+      const pair = normalizeFromToPair(from, to, joined);
+
+      // Total / Freight Amount
+      let total = 0;
+      const amtMatch = text.match(/(?:grand\s*total|total\s*freight|freight|amount|net\s*amount|payable)[:\s₹Rs\.]*([0-9,]+(?:\.\d{1,2})?)/i);
+      if (amtMatch) total = parseFloat(amtMatch[1].replace(/,/g, '')) || 0;
+
+      return { invoiceNo, date, truck, party, from: pair.from || from, to: pair.to || to, weight, total };
+    }
+
+    function applyScannedDataToForm(data) {
+      if (!data) return;
+      if (data.date && document.getElementById('lrDate')) document.getElementById('lrDate').value = data.date;
+      if (data.invoiceNo && document.getElementById('lrInvoiceNo')) document.getElementById('lrInvoiceNo').value = data.invoiceNo;
+      if (data.truck && document.getElementById('lrTruck')) document.getElementById('lrTruck').value = data.truck.toUpperCase();
+      if (data.party && document.getElementById('lrParty')) document.getElementById('lrParty').value = data.party;
+      if (data.from && document.getElementById('lrFrom')) document.getElementById('lrFrom').value = data.from;
+      if (data.to && document.getElementById('lrTo')) document.getElementById('lrTo').value = data.to;
+      if (data.weight && Number(data.weight) > 0 && document.getElementById('lrWeight')) {
+        document.getElementById('lrWeight').value = Number(data.weight);
+      }
+      if (data.total && Number(data.total) > 0 && document.getElementById('lrTotal')) {
+        totalManualOverride = true;
+        document.getElementById('lrTotal').value = Number(data.total).toFixed(2);
+      }
+      calcLR(false, !(data.total && Number(data.total) > 0));
+    }
+
+    async function runOCRScan() {
+      const statusEl = document.getElementById('scan-status');
+      if (!currentAttachedImage) {
+        alert('Adhi LR / Invoice cha photo upload kara.');
+        return;
+      }
+      if (typeof Tesseract === 'undefined') {
+        statusEl.className = 'text-sm font-semibold text-rose-600';
+        statusEl.textContent = 'Tesseract OCR library load zali nahi (internet check kara).';
+        return;
+      }
+      try {
+        statusEl.className = 'text-sm font-semibold text-blue-700';
+        statusEl.textContent = '🔍 Free OCR scanning chalu ahe...';
+        const res = await Tesseract.recognize(currentAttachedImage, 'eng', {
+          logger: m => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              statusEl.textContent = `🔍 OCR Scan: ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+        const text = (res && res.data && res.data.text) || '';
+        const parsed = extractInvoiceFieldsFromText(text);
+        applyScannedDataToForm(parsed);
+        statusEl.className = 'text-sm font-semibold text-emerald-700';
+        statusEl.textContent = '✓ OCR Scan purna! Fields auto-fill zale ahet (ekda check kara).';
+      } catch (err) {
+        console.error('OCR error:', err);
+        statusEl.className = 'text-sm font-semibold text-rose-600';
+        statusEl.textContent = 'OCR Scan fail zala: ' + (err.message || 'Try again or use Gemini AI.');
+      }
+    }
+
+    async function runGeminiScan() {
+      const statusEl = document.getElementById('scan-status');
+      const apiKey = (localStorage.getItem(KEY_STORAGE) || document.getElementById('geminiApiKey')?.value || '').trim();
+      if (!currentAttachedImage) {
+        alert('Adhi LR / Invoice cha photo upload kara.');
+        return;
+      }
+      if (!apiKey) {
+        alert('Export & Sync tab madhe Gemini API Key save kara, kinva Free OCR Scan vapra.');
+        return;
+      }
+      try {
+        statusEl.className = 'text-sm font-semibold text-emerald-700';
+        statusEl.textContent = '✨ Gemini AI scan karat ahe...';
+        const base64Data = currentAttachedImage.split(',')[1] || '';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const payload = {
+          contents: [{
+            parts: [
+              { text: 'Extract transport LR/invoice fields as strict JSON only: {"invoiceNo":"","date":"YYYY-MM-DD","truck":"","party":"","from":"","to":"","weight":0,"total":0}. No markdown.' },
+              { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+            ]
+          }]
+        };
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const json = await resp.json();
+        if (!resp.ok) throw new Error(json?.error?.message || 'Gemini API error');
+        const rawOut = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleanJson = rawOut.replace(/```json|```/gi, '').trim();
+        const parsed = JSON.parse(cleanJson);
+        applyScannedDataToForm(parsed);
+        statusEl.className = 'text-sm font-semibold text-emerald-700';
+        statusEl.textContent = '✓ Gemini AI Scan purna! Fields auto-fill zale ahet.';
+      } catch (err) {
+        console.error('Gemini scan error:', err);
+        statusEl.className = 'text-sm font-semibold text-rose-600';
+        statusEl.textContent = 'Gemini AI Scan fail zala: ' + (err.message || 'Check API Key.');
+      }
     }
 
     function saveGeminiKey() {

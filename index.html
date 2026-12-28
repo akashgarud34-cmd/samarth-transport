@@ -99,6 +99,7 @@
           <button onclick="switchTab('finalbills')" id="btn-finalbills" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Final Bill</button>
           <button onclick="switchTab('owntruck')" id="btn-owntruck" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Own Truck Report</button>
           <button onclick="switchTab('commission')" id="btn-commission" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Hire Payment Report</button>
+          <button onclick="switchTab('finalhire')" id="btn-finalhire" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Final Hire Bills</button>
           <button onclick="switchTab('drivers')" id="btn-drivers" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Driver Salary &amp; Trip</button>
           <button onclick="switchTab('diesel')" id="btn-diesel" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Diesel Expenses</button>
           <button onclick="switchTab('maintenance')" id="btn-maintenance" class="owner-only tab-btn w-full text-left px-4 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition">Truck Expenses</button>
@@ -188,6 +189,7 @@
               </select>
             </div>
             <div class="own-field"><label class="text-xs font-semibold">Own Truck Freight (₹)</label><input type="number" step="0.01" id="lrOwnFreight" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-emerald-300 bg-emerald-50/40 rounded-lg text-sm font-semibold"></div>
+            <div class="hired-field hidden"><label class="text-xs font-semibold">Hire Owner / Broker Name</label><input type="text" id="lrHireOwner" list="hireOwnerList" autocomplete="off" placeholder="e.g. Patil Transport" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold"><datalist id="hireOwnerList"></datalist></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR(false)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Hired Truck Freight (₹)</label><input type="number" step="0.01" id="lrHiredFreight" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold"></div>
             <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Margin (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border border-amber-300 rounded-lg text-sm font-bold text-amber-800"></div>
@@ -313,17 +315,57 @@
       <!-- Hire Payment Report -->
       <section id="tab-commission" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 class="text-2xl font-bold text-slate-900">Hire Payment Report</h2><p class="text-xs text-slate-500">Select hired LRs to mark paid or export.</p></div>
+          <div><h2 class="text-2xl font-bold text-slate-900">Hire Payment Report</h2><p class="text-xs text-slate-500">Unbilled hired LRs dis tat. Hire Payment Bill generate kelyavar ti entry <b>Final Hire Bills</b> madhe jate.</p></div>
           <div class="no-print flex flex-wrap gap-2">
+            <button type="button" onclick="openHireBillModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg text-xs font-bold">🧾 Generate Hire Bill</button>
             <button type="button" onclick="markSelectedHirePaid()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">✓ Mark Selected Paid</button>
             <button type="button" onclick="exportHirePaymentCSV()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold">Export CSV</button>
             <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Print</button>
           </div>
         </div>
+        <div class="no-print bg-white p-3 rounded-xl shadow-sm border flex flex-wrap items-center gap-3 text-xs">
+          <label class="font-semibold text-slate-700">Show:</label>
+          <select id="hireViewFilter" onchange="renderHirePaymentReport()" class="p-2 border rounded-lg font-semibold bg-slate-50">
+            <option value="unbilled">Pending / Unbilled Only (Recommended)</option>
+            <option value="all">All Hired LRs (Incl. Finalized)</option>
+          </select>
+          <label class="font-semibold text-slate-700 ml-2">Hire Owner:</label>
+          <select id="hireOwnerFilter" onchange="renderHirePaymentReport()" class="p-2 border rounded-lg font-semibold bg-slate-50">
+            <option value="__ALL__">All Owners</option>
+          </select>
+          <span id="hireSummaryBadge" class="ml-auto font-bold text-slate-700">0 LRs • ₹0</span>
+        </div>
         <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3 no-print text-center w-10"><input type="checkbox" id="hireSelectAllChk" onchange="toggleAllHireSelect(this.checked)" /></th><th class="p-3">Date</th><th class="p-3">Invoice / LR</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3">Route</th><th class="p-3 text-right">MT</th><th class="p-3 text-right">Owner Payable ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr></thead>
+            <thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3 no-print text-center w-10"><input type="checkbox" id="hireSelectAllChk" onchange="toggleAllHireSelect(this.checked)" /></th><th class="p-3">Date</th><th class="p-3">Invoice / LR</th><th class="p-3">Truck</th><th class="p-3">Hire Owner</th><th class="p-3">Party</th><th class="p-3">Route</th><th class="p-3 text-right">MT</th><th class="p-3 text-right">Owner Payable ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr></thead>
             <tbody id="hirePaymentTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Final Hire Bills Section -->
+      <section id="tab-finalhire" class="tab-content hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Final Hire Bills</h2>
+            <p class="text-xs text-slate-500">Generated hire truck payment bills. Delete kelyavar LRs parat Hire Payment Report madhe yetat.</p>
+          </div>
+          <div class="no-print flex flex-wrap gap-2">
+            <button type="button" onclick="exportFinalHireBillsCSV()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">Export CSV</button>
+            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Print</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500">Total Hire Bills</p><p id="fhb-total-count" class="text-lg font-bold mt-1">0 Bills</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500">Total Payable</p><p id="fhb-total-amt" class="text-lg font-bold text-amber-600 mt-1">₹0</p></div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500">Paid / Settled</p><p id="fhb-paid-amt" class="text-lg font-bold text-emerald-600 mt-1">₹0</p></div>
+        </div>
+        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-900 text-white text-xs">
+              <tr><th class="p-3">Bill Date</th><th class="p-3">Hire Bill No</th><th class="p-3">Owner / Broker</th><th class="p-3 text-right">LRs</th><th class="p-3 text-right">Payable ₹</th><th class="p-3 text-right">Margin ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr>
+            </thead>
+            <tbody id="finalHireBillsTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -451,6 +493,7 @@
         diesel: cleanArr(d.diesel),
         maint: cleanArr(d.maint),
         finalizedBills: cleanArr(d.finalizedBills),
+        finalizedHireBills: cleanArr(d.finalizedHireBills),
         updatedAt: d.updatedAt || 0
       };
     }
@@ -559,12 +602,12 @@
     function loadSuggestionStore() {
       try {
         const raw = JSON.parse(localStorage.getItem(SUGGESTION_STORAGE_KEY) || '{}');
-        return { consignor: raw.consignor || [], consignee: raw.consignee || [], from: raw.from || [], to: raw.to || [] };
-      } catch (_) { return { consignor: [], consignee: [], from: [], to: [] }; }
+        return { consignor: raw.consignor || [], consignee: raw.consignee || [], from: raw.from || [], to: raw.to || [], hireOwner: raw.hireOwner || [] };
+      } catch (_) { return { consignor: [], consignee: [], from: [], to: [], hireOwner: [] }; }
     }
     function saveSuggestionValues(values = {}) {
       const store = loadSuggestionStore();
-      ['consignor','consignee','from','to'].forEach(field => {
+      ['consignor','consignee','from','to','hireOwner'].forEach(field => {
         const val = (field === 'from' || field === 'to') ? cleanLocationValue(values[field] || '') : cleanPartyValue(values[field] || '');
         if (!val) return;
         store[field] = [val, ...store[field].filter(x => x.toLowerCase() !== val.toLowerCase())].slice(0, 300);
@@ -581,6 +624,7 @@
         addU(store.consignee, cleanPartyValue(lr.consignee || ''));
         addU(store.from, pair.from);
         addU(store.to, pair.to);
+        addU(store.hireOwner, cleanPartyValue(lr.hireOwner || ''));
       });
       localStorage.setItem(SUGGESTION_STORAGE_KEY, JSON.stringify(store));
       renderSuggestionDatalists();
@@ -593,7 +637,7 @@
         [...items, ...defaults].forEach(v => { const c = String(v || '').trim(); if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); merged.push(c); } });
         el.innerHTML = merged.map(v => `<option value="${v.replace(/"/g, '&quot;')}"></option>`).join('');
       };
-      setOpts('consignorList', store.consignor); setOpts('consigneeList', store.consignee);
+      setOpts('consignorList', store.consignor); setOpts('consigneeList', store.consignee); setOpts('hireOwnerList', store.hireOwner);
       setOpts('fromLocationsList', store.from, BASE_LOCATIONS); setOpts('toLocationsList', store.to, BASE_LOCATIONS);
     }
 
@@ -824,7 +868,7 @@
       lrParty.value = lr.party || ''; lrConsignor.value = lr.consignor || ''; lrConsignee.value = lr.consignee || '';
       lrFrom.value = lr.from || ''; lrTo.value = lr.to || '';
       lrWeight.value = lr.weight || 0; lrRate.value = lr.rate || 0; lrShort.value = lr.short || 0;
-      lrType.value = lr.type || 'own'; lrOwnerRate.value = lr.ownerRate || 0;
+      lrType.value = lr.type || 'own'; if (document.getElementById('lrHireOwner')) lrHireOwner.value = lr.hireOwner || ''; lrOwnerRate.value = lr.ownerRate || 0;
       lrOwnFreight.value = lr.ownFreight || lr.total || 0; lrHiredFreight.value = lr.hiredFreight || 0;
       lrComm.value = (Number(lr.comm) || 0).toFixed(2);
       lrBillNo.value = lr.billNo || ''; lrBillDate.value = lr.billDate || ''; lrBillStatus.value = lr.billStatus || 'Pending';
@@ -861,6 +905,7 @@
       if (id === 'dashboard') renderAll();
       if (id === 'billing') renderCompanyBilling();
       if (id === 'finalbills') renderFinalizedBills();
+      if (id === 'finalhire') renderFinalHireBills();
       if (id === 'owntruck') renderOwnTruckReport();
       if (id === 'commission') renderHirePaymentReport();
     }
@@ -912,7 +957,8 @@
       const pair = normalizeFromToPair(lrFrom.value, lrTo.value, '');
       const cleanFrom = pair.from || lrFrom.value.trim();
       const cleanTo = pair.to || lrTo.value.trim();
-      saveSuggestionValues({ consignor: cleanConsignor, consignee: cleanConsignee, from: cleanFrom, to: cleanTo });
+      const cleanHireOwner = cleanPartyValue(document.getElementById('lrHireOwner')?.value || '');
+      saveSuggestionValues({ consignor: cleanConsignor, consignee: cleanConsignee, from: cleanFrom, to: cleanTo, hireOwner: cleanHireOwner });
 
       const record = {
         id, fy: getFYFromDate(lrDate.value), date: lrDate.value, no: invVal, invoiceNo: invVal,
@@ -920,7 +966,7 @@
         consignor: cleanConsignor, consignee: cleanConsignee, from: cleanFrom, to: cleanTo,
         route: `${cleanFrom} - ${cleanTo}`,
         weight: +lrWeight.value || 0, rate: +lrRate.value || 0, short: +lrShort.value || 0,
-        type: lrType.value, ownerRate: +lrOwnerRate.value || 0, ownFreight: +lrOwnFreight.value || 0,
+        type: lrType.value, hireOwner: lrType.value === 'hired' ? cleanHireOwner : '', ownerRate: +lrOwnerRate.value || 0, ownFreight: +lrOwnFreight.value || 0,
         hiredFreight: +lrHiredFreight.value || 0, comm: +lrComm.value || 0, total: +lrTotal.value || 0,
         billNo: lrBillNo.value.trim(), billDate: lrBillDate.value, billStatus: lrBillStatus.value || 'Pending',
         isFinalized: Boolean(prev?.isFinalized), finalizedBillId: prev?.finalizedBillId ?? null,
@@ -978,7 +1024,7 @@
       maintTable.innerHTML = maint.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.desc}</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3 no-print"><button onclick="delItem('maint',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400">No expense entries.</td></tr>';
 
       updateCharts(income, totalExp, dExp, drvExp, mExp);
-      renderCompanyBilling(); renderFinalizedBills(); renderHirePaymentReport(); renderOwnTruckReport();
+      renderCompanyBilling(); renderFinalizedBills(); renderHirePaymentReport(); renderFinalHireBills(); renderOwnTruckReport();
     };
 
     function updateCharts(inc=0, exp=0, d=0, drv=0, m=0) {
@@ -993,7 +1039,7 @@
 
     function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], { type: 'application/json' })); a.download = 'Samartha_Transport_Full_Backup.json'; a.click(); }
     function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
-    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [] }; saveDB(); }; r.readAsText(f); }
+    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [] }; saveDB(); }; r.readAsText(f); }
     function exportCSV() { let csv = 'FY,Date,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
 
     // Role Gate
@@ -1069,26 +1115,126 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Company_Bill.csv'; a.click();
     }
 
-    // Hire Payment Report (Implemented)
+    // Hire Payment Report + Final Hire Bills (Hide billed from report, move to Final Hire Bills)
     let selectedHireIds = new Set();
+    function getFinalizedHireLrIdSet() {
+      const s = new Set();
+      (window.db?.finalizedHireBills || []).forEach(b => (b.lrIds || []).forEach(id => s.add(id)));
+      return s;
+    }
+    function getUnbilledHireLRs() {
+      const finSet = getFinalizedHireLrIdSet();
+      return getFilteredList('lrs').filter(x => x.type === 'hired' && !(Boolean(x.hireBilled) || finSet.has(x.id)));
+    }
+    function getHireReportRows() {
+      const view = document.getElementById('hireViewFilter')?.value || 'unbilled';
+      const ownerF = document.getElementById('hireOwnerFilter')?.value || '__ALL__';
+      const base = view === 'all' ? getFilteredList('lrs').filter(x => x.type === 'hired') : getUnbilledHireLRs();
+      if (ownerF === '__ALL__') return base;
+      return base.filter(x => (x.hireOwner || '').trim().toLowerCase() === ownerF.toLowerCase());
+    }
     function renderHirePaymentReport() {
       const tbody = hirePaymentTable; if (!tbody) return;
-      const rows = getFilteredList('lrs').filter(x => x.type === 'hired');
+      const view = document.getElementById('hireViewFilter')?.value || 'unbilled';
+      const allForFilter = view === 'all' ? getFilteredList('lrs').filter(x => x.type === 'hired') : getUnbilledHireLRs();
+      const ownerSel = document.getElementById('hireOwnerFilter');
+      if (ownerSel) {
+        const prev = ownerSel.value || '__ALL__';
+        const owners = Array.from(new Set(allForFilter.map(x => (x.hireOwner || '').trim()).filter(Boolean))).sort();
+        ownerSel.innerHTML = '<option value="__ALL__">All Owners</option>' + owners.map(o => `<option value="${o.replace(/"/g,'&quot;')}">${o}</option>`).join('');
+        if (prev === '__ALL__' || owners.some(o => o.toLowerCase() === prev.toLowerCase())) ownerSel.value = prev;
+      }
+      const rows = getHireReportRows();
+      const totalPayable = rows.reduce((a, b) => a + (+b.hiredFreight || 0), 0);
+      const badge = document.getElementById('hireSummaryBadge');
+      if (badge) badge.innerText = `${rows.length} LRs • Payable ₹${Math.round(totalPayable).toLocaleString('en-IN')}`;
       tbody.innerHTML = rows.length ? rows.map(x => `<tr>
         <td class="p-3 text-center no-print"><input type="checkbox" ${selectedHireIds.has(x.id)?'checked':''} onchange="selectedHireIds[this.checked?'add':'delete'](${x.id})" /></td>
-        <td class="p-3">${x.date||'-'}</td><td class="p-3 font-semibold">${x.invoiceNo||x.no||'-'}</td><td class="p-3">${x.truck||'-'}</td><td class="p-3">${x.party||'-'}</td><td class="p-3">${x.route||'-'}</td>
+        <td class="p-3">${x.date||'-'}</td><td class="p-3 font-semibold">${x.invoiceNo||x.no||'-'}</td><td class="p-3">${x.truck||'-'}</td><td class="p-3 font-semibold text-amber-800">${x.hireOwner||'-'}</td><td class="p-3">${x.party||'-'}</td><td class="p-3">${x.route||'-'}</td>
         <td class="p-3 text-right">${x.weight||0}</td><td class="p-3 text-right font-bold">₹${(+x.hiredFreight||0).toLocaleString('en-IN')}</td>
-        <td class="p-3">${x.hirePaid ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">Paid</span>' : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">Pending</span>'}</td>
+        <td class="p-3">${x.hireBilled ? '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">In Final Hire Bill</span>' : (x.hirePaid ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">Paid</span>' : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">Pending</span>')}</td>
         <td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button></td>
-      </tr>`).join('') : '<tr><td colspan="10" class="p-6 text-center text-slate-400">No hired truck LRs.</td></tr>';
+      </tr>`).join('') : '<tr><td colspan="11" class="p-6 text-center text-slate-400">No pending hired truck LRs.</td></tr>';
     }
-    function toggleAllHireSelect(checked) { selectedHireIds = checked ? new Set(getFilteredList('lrs').filter(x=>x.type==='hired').map(x=>x.id)) : new Set(); renderHirePaymentReport(); }
+    function toggleAllHireSelect(checked) { selectedHireIds = checked ? new Set(getHireReportRows().map(x=>x.id)) : new Set(); renderHirePaymentReport(); }
     function markSelectedHirePaid() { (window.db.lrs || []).forEach(x => { if (selectedHireIds.has(x.id)) x.hirePaid = true; }); selectedHireIds.clear(); saveDB(); }
     function exportHirePaymentCSV() {
-      const rows = getFilteredList('lrs').filter(x => x.type === 'hired' && (!selectedHireIds.size || selectedHireIds.has(x.id)));
-      let csv = 'Date,Invoice,Truck,Party,Route,MT,OwnerPayable,Status\n';
-      rows.forEach(x => { csv += `${x.date||''},${x.invoiceNo||x.no||''},${x.truck||''},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight||0},${x.hiredFreight||0},${x.hirePaid?'Paid':'Pending'}\n`; });
+      const rows = getHireReportRows().filter(x => !selectedHireIds.size || selectedHireIds.has(x.id));
+      let csv = 'Date,Invoice,Truck,HireOwner,Party,Route,MT,OwnerPayable,Status\n';
+      rows.forEach(x => { csv += `${x.date||''},${x.invoiceNo||x.no||''},${x.truck||''},"${(x.hireOwner||'').replace(/"/g,'""')}","${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight||0},${x.hiredFreight||0},${x.hirePaid?'Paid':'Pending'}\n`; });
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Hire_Payments.csv'; a.click();
+    }
+    function openHireBillModal() {
+      const rows = getHireReportRows().filter(x => !selectedHireIds.size || selectedHireIds.has(x.id));
+      if (!rows.length) return alert('Adhi Hire Payment Report madhun LRs select kara.');
+      const defaultOwner = rows[0].hireOwner || rows[0].party || 'Hired Truck Owner';
+      const owner = prompt('Owner / Broker Name:', defaultOwner);
+      if (owner === null) return;
+      const billNo = prompt('Hire Bill No.:', 'HB-' + new Date().toISOString().slice(2,10).replace(/-/g,''));
+      if (billNo === null) return;
+      const billDate = new Date().toISOString().slice(0, 10);
+      const totalPayable = rows.reduce((a, b) => a + (+b.hiredFreight || 0), 0);
+      const totalMargin = rows.reduce((a, b) => a + (+b.comm || 0), 0);
+      if (!Array.isArray(window.db.finalizedHireBills)) window.db.finalizedHireBills = [];
+      const snap = {
+        id: Date.now(), fy: getFYFromDate(billDate), billDate, billNo: billNo.trim() || '-',
+        owner: owner.trim() || 'Hired Truck Owner', lrCount: rows.length,
+        totalPayable, totalMargin, status: 'Pending', lrIds: rows.map(x => x.id),
+        lrSnapshots: rows.map(x => ({ id: x.id, date: x.date, invoiceNo: x.invoiceNo || x.no || '-', truck: x.truck || '-', route: x.route || '', weight: +x.weight || 0, hiredFreight: +x.hiredFreight || 0, comm: +x.comm || 0 }))
+      };
+      window.db.finalizedHireBills.unshift(snap);
+      const idSet = new Set(snap.lrIds);
+      (window.db.lrs || []).forEach(x => { if (idSet.has(x.id)) { x.hireBilled = true; x.hireBillId = snap.id; } });
+      selectedHireIds.clear();
+      saveDB();
+      switchTab('finalhire');
+    }
+    function renderFinalHireBills() {
+      const tbody = document.getElementById('finalHireBillsTable'); if (!tbody) return;
+      const list = (window.db?.finalizedHireBills || []).filter(matchesActiveFY);
+      const totPay = list.reduce((a, b) => a + (+b.totalPayable || 0), 0);
+      const paidPay = list.filter(b => b.status === 'Paid').reduce((a, b) => a + (+b.totalPayable || 0), 0);
+      const cEl = document.getElementById('fhb-total-count'); if (cEl) cEl.innerText = `${list.length} Bills`;
+      const tEl = document.getElementById('fhb-total-amt'); if (tEl) tEl.innerText = '₹' + Math.round(totPay).toLocaleString('en-IN');
+      const pEl = document.getElementById('fhb-paid-amt'); if (pEl) pEl.innerText = '₹' + Math.round(paidPay).toLocaleString('en-IN');
+      tbody.innerHTML = list.length ? list.map(b => `<tr>
+        <td class="p-3">${b.billDate||'-'}</td><td class="p-3 font-bold">${b.billNo||'-'}</td><td class="p-3">${b.owner||'-'}</td>
+        <td class="p-3 text-right">${b.lrCount||0}</td><td class="p-3 text-right font-bold text-amber-700">₹${Math.round(+b.totalPayable||0).toLocaleString('en-IN')}</td>
+        <td class="p-3 text-right text-emerald-700 font-semibold">₹${Math.round(+b.totalMargin||0).toLocaleString('en-IN')}</td>
+        <td class="p-3"><select onchange="updateFinalHireBillStatus(${b.id},this.value)" class="px-2 py-1 border rounded text-xs bg-white no-print"><option value="Pending" ${b.status==='Pending'?'selected':''}>Pending</option><option value="Paid" ${b.status==='Paid'?'selected':''}>Paid</option></select></td>
+        <td class="p-3 no-print"><button onclick="deleteFinalHireBill(${b.id})" class="text-rose-600 text-xs font-bold hover:underline">Delete</button></td>
+      </tr>`).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No finalized hire bills.</td></tr>';
+    }
+    function updateFinalHireBillStatus(id, st) {
+      const b = (window.db.finalizedHireBills || []).find(x => x.id === id); if (!b) return;
+      b.status = st;
+      if (st === 'Paid') {
+        const set = new Set(b.lrIds || []);
+        (window.db.lrs || []).forEach(x => { if (set.has(x.id)) x.hirePaid = true; });
+      }
+      saveDB();
+    }
+    function deleteFinalHireBill(id) {
+      if (!confirm('Delete kelyavar LRs parat Hire Payment Report madhe yetil. Pudhe jayche ka?')) return;
+      const cur = window.db.finalizedHireBills || [];
+      const target = cur.find(b => b.id === id);
+      const rem = cur.filter(b => b.id !== id);
+      window.db.finalizedHireBills = rem;
+      if (target?.lrIds) {
+        const still = new Set(); rem.forEach(b => (b.lrIds || []).forEach(x => still.add(x)));
+        target.lrIds.forEach(lrId => {
+          if (!still.has(lrId)) {
+            const i = (window.db.lrs || []).findIndex(x => x.id === lrId);
+            if (i !== -1) { window.db.lrs[i].hireBilled = false; delete window.db.lrs[i].hireBillId; }
+          }
+        });
+      }
+      saveDB();
+    }
+    function exportFinalHireBillsCSV() {
+      let csv = 'Bill Date,Bill No,Owner,LRs,Payable,Margin,Status\n';
+      (window.db.finalizedHireBills || []).forEach(b => { csv += `${b.billDate||''},"${b.billNo||''}","${(b.owner||'').replace(/"/g,'""')}",${b.lrCount||0},${b.totalPayable||0},${b.totalMargin||0},${b.status||'Pending'}\n`; });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Final_Hire_Bills.csv'; a.click();
     }
 
     // Own Truck Report (Implemented)

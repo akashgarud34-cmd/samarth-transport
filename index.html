@@ -166,6 +166,7 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div><label class="text-xs font-semibold">Date</label><input type="date" id="lrDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">LR No.</label><input type="text" id="lrNo" placeholder="e.g. LR-101" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Invoice No.</label><input type="text" id="lrInvoiceNo" required placeholder="e.g. INV-2026-01" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Truck Number</label><input type="text" id="lrTruck" list="globalTruckList" autocomplete="off" required placeholder="MH 12 XX 1234 (or last 4 digits)" class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
             <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="B G SHIRKE CONSTRUCTION..." class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
@@ -222,7 +223,7 @@
         <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead class="bg-slate-900 text-white text-xs">
-              <tr><th class="p-3">Date</th><th class="p-3">Invoice No</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3">Consignor</th><th class="p-3">Consignee</th><th class="p-3">From</th><th class="p-3">To</th><th class="p-3">MT</th><th class="p-3 owner-only">Total ₹</th><th class="p-3 no-print">Copy</th><th class="p-3 owner-only">Bill Status</th><th class="p-3 no-print">Action</th></tr>
+              <tr><th class="p-3">Date</th><th class="p-3">LR No</th><th class="p-3">Invoice No</th><th class="p-3">Truck</th><th class="p-3">Party</th><th class="p-3">Consignor</th><th class="p-3">Consignee</th><th class="p-3">From</th><th class="p-3">To</th><th class="p-3">MT</th><th class="p-3 owner-only">Total ₹</th><th class="p-3 no-print">Copy</th><th class="p-3 owner-only">Bill Status</th><th class="p-3 no-print">Action</th></tr>
             </thead>
             <tbody id="lrTable" class="divide-y divide-slate-100"></tbody>
           </table>
@@ -887,7 +888,7 @@
       const lr = (window.db?.lrs || []).find(x => x.id === id);
       if (!lr) return;
       editingLrId = lr.id;
-      lrDate.value = lr.date || ''; lrInvoiceNo.value = lr.invoiceNo || lr.no || ''; lrTruck.value = lr.truck || '';
+      lrDate.value = lr.date || ''; if (document.getElementById('lrNo')) lrNo.value = lr.lrNo || ''; lrInvoiceNo.value = lr.invoiceNo || lr.no || ''; lrTruck.value = lr.truck || '';
       lrParty.value = lr.party || ''; lrConsignor.value = lr.consignor || ''; lrConsignee.value = lr.consignee || '';
       lrFrom.value = lr.from || ''; lrTo.value = lr.to || '';
       lrWeight.value = lr.weight || 0; lrRate.value = lr.rate || 0; lrShort.value = lr.short || 0;
@@ -979,7 +980,32 @@
       const prev = isEdit ? (window.db.lrs || []).find(x => x.id === id) : null;
       let hasPhoto = Boolean(prev?.hasPhoto);
       if (currentAttachedImage) { try { await savePhotoToDB(id, currentAttachedImage); hasPhoto = true; } catch (_) {} }
+      const lrNoVal = (document.getElementById('lrNo')?.value || '').trim();
+      if (lrNoVal) {
+        const normLrNo = lrNoVal.toLowerCase();
+        const duplicate = (window.db?.lrs || []).find(x =>
+          String(x.lrNo || '').trim().toLowerCase() === normLrNo &&
+          (!isEdit || x.id !== id)
+        );
+        if (duplicate) {
+          alert(`LR No. "${lrNoVal}" aadhi pasun save ahe (Date: ${duplicate.date || '-'}, Invoice: ${duplicate.invoiceNo || duplicate.no || '-'}, Truck: ${duplicate.truck || '-'}). Duplicate LR No. save karta yenar nahi.`);
+          document.getElementById('lrNo')?.focus();
+          return;
+        }
+      }
       const invVal = lrInvoiceNo.value.trim();
+      if (invVal) {
+        const normInv = invVal.toLowerCase();
+        const dupInv = (window.db?.lrs || []).find(x =>
+          String(x.invoiceNo || x.no || '').trim().toLowerCase() === normInv &&
+          (!isEdit || x.id !== id)
+        );
+        if (dupInv) {
+          alert(`Invoice No. "${invVal}" aadhi pasun save ahe (Date: ${dupInv.date || '-'}, LR No: ${dupInv.lrNo || '-'}, Truck: ${dupInv.truck || '-'}). Duplicate Invoice No. save karta yenar nahi.`);
+          lrInvoiceNo.focus();
+          return;
+        }
+      }
       const cleanConsignor = cleanPartyValue(lrConsignor.value);
       const cleanConsignee = cleanPartyValue(lrConsignee.value);
       const pair = normalizeFromToPair(lrFrom.value, lrTo.value, '');
@@ -989,7 +1015,7 @@
       saveSuggestionValues({ consignor: cleanConsignor, consignee: cleanConsignee, from: cleanFrom, to: cleanTo, hireOwner: cleanHireOwner });
 
       const record = {
-        id, fy: getFYFromDate(lrDate.value), date: lrDate.value, no: invVal, invoiceNo: invVal,
+        id, fy: getFYFromDate(lrDate.value), date: lrDate.value, lrNo: (document.getElementById('lrNo')?.value || '').trim(), no: invVal, invoiceNo: invVal,
         truck: lrTruck.value.trim().toUpperCase(), party: lrParty.value.trim(),
         consignor: cleanConsignor, consignee: cleanConsignee, from: cleanFrom, to: cleanTo,
         route: `${cleanFrom} - ${cleanTo}`,
@@ -1049,7 +1075,7 @@
       document.getElementById('stat-commission').innerText = '₹' + comm.toLocaleString('en-IN');
       document.getElementById('stat-profit').innerText = '₹' + (income - totalExp).toLocaleString('en-IN');
 
-      lrTable.innerHTML = lrs.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-semibold">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3">${x.consignor || '-'}</td><td class="p-3">${x.consignee || '-'}</td><td class="p-3">${x.from || '-'}</td><td class="p-3">${x.to || '-'}</td><td class="p-3">${x.weight}</td><td class="p-3 font-bold owner-only">₹${x.total}</td><td class="p-3 no-print">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '-'}</td><td class="p-3 owner-only"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.isFinalized ? 'Finalized' : x.billStatus}</span></td><td class="p-3 no-print space-x-2"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="owner-only text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`).join('') || '<tr><td colspan="13" class="p-6 text-center text-slate-400">No LR entries found.</td></tr>';
+      lrTable.innerHTML = lrs.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-bold text-amber-800">${x.lrNo || '-'}</td><td class="p-3 font-semibold">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3">${x.consignor || '-'}</td><td class="p-3">${x.consignee || '-'}</td><td class="p-3">${x.from || '-'}</td><td class="p-3">${x.to || '-'}</td><td class="p-3">${x.weight}</td><td class="p-3 font-bold owner-only">₹${x.total}</td><td class="p-3 no-print">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '-'}</td><td class="p-3 owner-only"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.isFinalized ? 'Finalized' : x.billStatus}</span></td><td class="p-3 no-print space-x-2"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="owner-only text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`).join('') || '<tr><td colspan="14" class="p-6 text-center text-slate-400">No LR entries found.</td></tr>';
       driverTable.innerHTML = lrs.filter(x => x.type === 'own').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.driver || '-'}</td><td class="p-3">₹${x.drvSal}</td><td class="p-3">₹${x.drvAdv}</td><td class="p-3">₹${x.drvDed}</td><td class="p-3 font-bold">₹${x.drvNet}</td><td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit LR</button></td></tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">No driver entries.</td></tr>';
       dieselTable.innerHTML = diesel.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.litre} L</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3 no-print"><button onclick="delItem('diesel',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400">No diesel entries.</td></tr>';
       maintTable.innerHTML = maint.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.desc}</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3 no-print"><button onclick="delItem('maint',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400">No expense entries.</td></tr>';
@@ -1071,7 +1097,7 @@
     function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], { type: 'application/json' })); a.download = 'Samartha_Transport_Full_Backup.json'; a.click(); }
     function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
     function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [] }; saveDB(); }; r.readAsText(f); }
-    function exportCSV() { let csv = 'FY,Date,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
+    function exportCSV() { let csv = 'FY,Date,LR No,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.lrNo||''},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
 
     // Role Gate
     const PIN_STORAGE = 'samartha_owner_pin', ROLE_STORAGE = 'samartha_active_role';
@@ -1348,6 +1374,58 @@
       else roleGate.classList.remove('hidden');
       renderAll();
     }
+    
+    function isDuplicateLRNo(val, ignoreId = null) {
+      const target = String(val || '').trim().toLowerCase();
+      if (!target) return null;
+      return (window.db?.lrs || []).find(x =>
+        String(x.lrNo || '').trim().toLowerCase() === target &&
+        (ignoreId === null || x.id !== ignoreId)
+      ) || null;
+    }
+    (function attachLrNoGuard() {
+      const el = document.getElementById('lrNo');
+      if (!el) return;
+      el.addEventListener('blur', () => {
+        const dup = isDuplicateLRNo(el.value, editingLrId);
+        if (dup) {
+          el.classList.add('border-rose-500', 'bg-rose-50');
+          el.title = `Duplicate LR No. (Invoice: ${dup.invoiceNo || dup.no || '-'}, Date: ${dup.date || '-'})`;
+        } else {
+          el.classList.remove('border-rose-500', 'bg-rose-50');
+          el.title = '';
+        }
+      });
+      el.addEventListener('input', () => {
+        el.classList.remove('border-rose-500', 'bg-rose-50');
+      });
+    })();
+    function isDuplicateInvoiceNo(val, ignoreId = null) {
+      const target = String(val || '').trim().toLowerCase();
+      if (!target) return null;
+      return (window.db?.lrs || []).find(x =>
+        String(x.invoiceNo || x.no || '').trim().toLowerCase() === target &&
+        (ignoreId === null || x.id !== ignoreId)
+      ) || null;
+    }
+    (function attachInvoiceNoGuard() {
+      const el = document.getElementById('lrInvoiceNo');
+      if (!el) return;
+      el.addEventListener('blur', () => {
+        const dup = isDuplicateInvoiceNo(el.value, editingLrId);
+        if (dup) {
+          el.classList.add('border-rose-500', 'bg-rose-50');
+          el.title = `Duplicate Invoice No. (LR No: ${dup.lrNo || '-'}, Date: ${dup.date || '-'})`;
+        } else {
+          el.classList.remove('border-rose-500', 'bg-rose-50');
+          el.title = '';
+        }
+      });
+      el.addEventListener('input', () => {
+        el.classList.remove('border-rose-500', 'bg-rose-50');
+      });
+    })();
+
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', initRoleGate) : initRoleGate();
   </script>
 

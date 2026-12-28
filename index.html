@@ -1016,11 +1016,16 @@
         alert('Export & Sync tab madhe Gemini API Key save kara, kinva Free OCR Scan vapra.');
         return;
       }
+      const GEMINI_SCAN_MODELS = [
+        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-2.0-flash'
+      ];
       try {
         statusEl.className = 'text-sm font-semibold text-emerald-700';
         statusEl.textContent = '✨ Gemini AI scan karat ahe...';
         const base64Data = currentAttachedImage.split(',')[1] || '';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const payload = {
           contents: [{
             parts: [
@@ -1029,23 +1034,45 @@
             ]
           }]
         };
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const json = await resp.json();
-        if (!resp.ok) throw new Error(json?.error?.message || 'Gemini API error');
-        const rawOut = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const cleanJson = rawOut.replace(/```json|```/gi, '').trim();
-        const parsed = JSON.parse(cleanJson);
+
+        let parsed = null;
+        let lastErr = '';
+        for (const modelName of GEMINI_SCAN_MODELS) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const json = await resp.json();
+            if (!resp.ok) {
+              lastErr = json?.error?.message || `HTTP ${resp.status}`;
+              continue;
+            }
+            const rawOut = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const cleanJson = rawOut.replace(/```json|```/gi, '').trim();
+            parsed = JSON.parse(cleanJson);
+            break;
+          } catch (modelErr) {
+            lastErr = modelErr.message || 'Model call failed';
+          }
+        }
+
+        if (!parsed) {
+          statusEl.className = 'text-sm font-semibold text-amber-700';
+          statusEl.textContent = '⚠️ Gemini models unavailable (' + lastErr + '). Free OCR Scan chalu karat ahe...';
+          await runOCRScan();
+          return;
+        }
+
         applyScannedDataToForm(parsed);
         statusEl.className = 'text-sm font-semibold text-emerald-700';
         statusEl.textContent = '✓ Gemini AI Scan purna! Fields auto-fill zale ahet.';
       } catch (err) {
         console.error('Gemini scan error:', err);
         statusEl.className = 'text-sm font-semibold text-rose-600';
-        statusEl.textContent = 'Gemini AI Scan fail zala: ' + (err.message || 'Check API Key.');
+        statusEl.textContent = 'Gemini AI Scan fail zala: ' + (err.message || 'Try Free OCR Scan.');
       }
     }
 

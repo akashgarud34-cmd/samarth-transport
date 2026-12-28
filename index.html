@@ -1303,10 +1303,8 @@
 
     function exportCSV() {
       const activeFY = getActiveFY();
-      let csv = 'FY,Date,Invoice No,Truck,Party,Consignor,Consignee,Route,Weight(MT),Rate,Total,BillNo,Status
-';
-      getFilteredList('lrs').forEach(x => csv += `${x.fy || getFYFromDate(x.date)},${x.date},${x.invoiceNo || x.no || ''},${x.truck},${x.party},${x.consignor || ''},${x.consignee || ''},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}
-`);
+      let csv = 'FY,Date,Invoice No,Truck,Party,Consignor,Consignee,Route,Weight(MT),Rate,Total,BillNo,Status\n';
+      getFilteredList('lrs').forEach(x => { csv += `${x.fy || getFYFromDate(x.date)},${x.date},${x.invoiceNo || x.no || ''},${x.truck},${x.party},${x.consignor || ''},${x.consignee || ''},${x.route},${x.weight},${x.rate},${x.total},${x.billNo},${x.billStatus}\n`; });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
       a.download = `Samartha_LR_Report_FY_${activeFY === '__ALL__' ? 'ALL' : activeFY}.csv`;
@@ -1495,11 +1493,9 @@
     function exportCompanyBillingCSV() {
       const filtered = getFilteredBillingLRs();
       const selComp = document.getElementById('billingCompanySelect')?.value || 'All_Companies';
-      let csv = 'FY,Date,Invoice No,Truck,Company,Route,Weight(MT),Rate,Total,BillNo,Status
-';
+      let csv = 'FY,Date,Invoice No,Truck,Company,Route,Weight(MT),Rate,Total,BillNo,Status\n';
       filtered.forEach(x => {
-        csv += `${x.fy || getFYFromDate(x.date)},${x.date || ''},${x.invoiceNo || x.no || ''},${x.truck || ''},"${(x.party || '').replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight || 0},${x.rate || 0},${x.total || 0},${x.billNo || ''},${x.billStatus || 'Pending'}
-`;
+        csv += `${x.fy || getFYFromDate(x.date)},${x.date || ''},${x.invoiceNo || x.no || ''},${x.truck || ''},"${(x.party || '').replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight || 0},${x.rate || 0},${x.total || 0},${x.billNo || ''},${x.billStatus || 'Pending'}\n`;
       });
       const safeName = selComp.replace(/[^a-zA-Z0-9_-]+/g, '_');
       const a = document.createElement('a');
@@ -1647,12 +1643,10 @@
       const chosen = filtered.filter(x => selectedHireIds.has(x.id));
       const rows = chosen.length ? chosen : filtered;
       const selTruck = document.getElementById('hireTruckSelect')?.value || 'All_Hired_Trucks';
-      let csv = 'FY,Date,Invoice/LR,Truck,Party,Route,Weight(MT),Owner Payable,Payment Status
-';
+      let csv = 'FY,Date,Invoice/LR,Truck,Party,Route,Weight(MT),Owner Payable,Payment Status\n';
       rows.forEach(x => {
         const amt = Math.round(Number(x.hiredFreight || ((x.weight || 0) * (x.ownerRate || 0)) || 0));
-        csv += `${x.fy || getFYFromDate(x.date)},${x.date || ''},${x.invoiceNo || x.no || ''},${x.truck || ''},"${(x.party || '').replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight || 0},${amt},${x.hirePayStatus || 'Pending'}
-`;
+        csv += `${x.fy || getFYFromDate(x.date)},${x.date || ''},${x.invoiceNo || x.no || ''},${x.truck || ''},"${(x.party || '').replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight || 0},${amt},${x.hirePayStatus || 'Pending'}\n`;
       });
       const safeName = selTruck.replace(/[^a-zA-Z0-9_-]+/g, '_');
       const a = document.createElement('a');
@@ -1892,11 +1886,9 @@
       const chosen = filtered.filter(e => selectedOwnKeys.has(e.key));
       const rows = chosen.length ? chosen : filtered;
       const selTruck = document.getElementById('ownTruckSelect')?.value || 'All_Own_Trucks';
-      let csv = 'Date,Truck,Category,Details,Income,Expense,Status
-';
+      let csv = 'Date,Truck,Category,Details,Income,Expense,Status\n';
       rows.forEach(e => {
-        csv += `${e.date},${e.truck},"${e.label}","${String(e.details).replace(/"/g, '""')}",${Math.round(e.income)},${Math.round(e.expense)},${e.status}
-`;
+        csv += `${e.date},${e.truck},"${e.label}","${String(e.details).replace(/"/g, '""')}",${Math.round(e.income)},${Math.round(e.expense)},${e.status}\n`;
       });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));

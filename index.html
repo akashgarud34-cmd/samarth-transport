@@ -348,11 +348,10 @@
           <div>
             <label class="text-xs font-semibold text-slate-700">Bill Status Filter</label>
             <select id="billingStatusFilter" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-              <option value="Pending" selected>Pending (Unbilled)</option>
-              <option value="__ALL__">All Unfinalized</option>
-              <option value="Sent">Sent</option>
-              <option value="Paid">Paid</option>
-              <option value="Finalized">Finalized (History)</option>
+              <option value="__ALL__" selected>All Unbilled (Pending + Sent)</option>
+              <option value="Pending">Pending Only</option>
+              <option value="Sent">Sent Only</option>
+              <option value="Paid">Paid Only</option>
             </select>
           </div>
           <div>
@@ -1777,18 +1776,16 @@
       const lrs = getFilteredList('lrs');
       const selComp = document.getElementById('billingCompanySelect')?.value || '__ALL__';
       const selSite = document.getElementById('billingSiteSelect')?.value || '__ALL__';
-      const selStatus = document.getElementById('billingStatusFilter')?.value || 'Pending';
+      const selStatus = document.getElementById('billingStatusFilter')?.value || '__ALL__';
       const finalizedSet = getFinalizedLrIdSet();
       return lrs.filter(x => {
         const isFinal = Boolean(x.isFinalized) || finalizedSet.has(x.id);
+        if (isFinal) return false;
         const party = (x.party || '').trim();
         const site = getLRToSite(x);
         const matchComp = selComp === '__ALL__' || party.toLowerCase() === selComp.toLowerCase();
         const matchSite = selSite === '__ALL__' || site.toLowerCase() === selSite.toLowerCase();
-        let matchStatus = false;
-        if (selStatus === 'Finalized') matchStatus = isFinal;
-        else if (selStatus === '__ALL__') matchStatus = !isFinal;
-        else matchStatus = !isFinal && (x.billStatus || 'Pending') === selStatus;
+        const matchStatus = selStatus === '__ALL__' || (x.billStatus || 'Pending') === selStatus;
         return matchComp && matchSite && matchStatus;
       });
     }
@@ -2919,7 +2916,13 @@
         try {
           window.refreshBillPreview();
           window.finalizeCurrentBillSnapshot();
-          alert('Bill Finalized Bills madhe save zale ahe! (Company Billing madhun hide zale ahe.)');
+          if (typeof selectedBillingIds !== 'undefined') selectedBillingIds.clear();
+          if (typeof billingSelectionTouched !== 'undefined') billingSelectionTouched = false;
+          window.closeCompanyBillModal();
+          if (typeof window.renderCompanyBilling === 'function') window.renderCompanyBilling();
+          if (typeof window.renderFinalizedBills === 'function') window.renderFinalizedBills();
+          alert('✓ Bill Finalized Bills madhe move zale ahe! (Company Billing madhun kadhle ahe.)');
+          switchTab('finalbills');
         } catch (err) {
           alert('Save error: ' + (err.message || err));
         }

@@ -192,6 +192,9 @@
             <div class="hired-field hidden"><label class="text-xs font-semibold">Hire Owner / Broker Name</label><input type="text" id="lrHireOwner" list="hireOwnerList" autocomplete="off" placeholder="e.g. Patil Transport" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold"><datalist id="hireOwnerList"></datalist></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR(false)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Hired Truck Freight (₹)</label><input type="number" step="0.01" id="lrHiredFreight" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold"></div>
+            <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Hire Advance (₹)</label><input type="number" step="0.01" id="lrHireAdv" value="0" oninput="calcLR(true)" class="w-full mt-1 p-2 border border-blue-300 bg-blue-50/40 rounded-lg text-sm font-semibold"></div>
+            <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Hire Advance Date</label><input type="date" id="lrHireAdvDate" class="w-full mt-1 p-2 border border-blue-300 bg-blue-50/40 rounded-lg text-sm"></div>
+            <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Balance Payable (₹)</label><input type="number" step="0.01" id="lrHireBal" readonly class="w-full mt-1 p-2 bg-slate-100 border border-slate-300 rounded-lg text-sm font-bold text-slate-800"></div>
             <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Margin (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border border-amber-300 rounded-lg text-sm font-bold text-amber-800"></div>
             <div class="owner-only"><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" step="0.01" id="lrTotal" oninput="onTotalFreightManualInput()" class="w-full mt-1 p-2 bg-emerald-50 border border-emerald-300 rounded-lg text-sm font-bold text-emerald-700"></div>
           </div>
@@ -337,7 +340,7 @@
         </div>
         <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3 no-print text-center w-10"><input type="checkbox" id="hireSelectAllChk" onchange="toggleAllHireSelect(this.checked)" /></th><th class="p-3">Date</th><th class="p-3">Invoice / LR</th><th class="p-3">Truck</th><th class="p-3">Hire Owner</th><th class="p-3">Party</th><th class="p-3">Route</th><th class="p-3 text-right">MT</th><th class="p-3 text-right">Owner Payable ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr></thead>
+            <thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3 no-print text-center w-10"><input type="checkbox" id="hireSelectAllChk" onchange="toggleAllHireSelect(this.checked)" /></th><th class="p-3">Date</th><th class="p-3">Invoice / LR</th><th class="p-3">Truck</th><th class="p-3">Hire Owner</th><th class="p-3">Party</th><th class="p-3">Route</th><th class="p-3 text-right">MT</th><th class="p-3 text-right">Freight ₹</th><th class="p-3 text-right">Advance ₹</th><th class="p-3">Adv Date</th><th class="p-3 text-right">Balance ₹</th><th class="p-3">Status</th><th class="p-3 no-print">Action</th></tr></thead>
             <tbody id="hirePaymentTable" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
@@ -890,6 +893,8 @@
       lrWeight.value = lr.weight || 0; lrRate.value = lr.rate || 0; lrShort.value = lr.short || 0;
       lrType.value = lr.type || 'own'; if (document.getElementById('lrHireOwner')) lrHireOwner.value = lr.hireOwner || ''; lrOwnerRate.value = lr.ownerRate || 0;
       lrOwnFreight.value = lr.ownFreight || lr.total || 0; lrHiredFreight.value = lr.hiredFreight || 0;
+      if (document.getElementById('lrHireAdv')) lrHireAdv.value = lr.hireAdv || 0;
+      if (document.getElementById('lrHireAdvDate')) lrHireAdvDate.value = lr.hireAdvDate || '';
       lrComm.value = (Number(lr.comm) || 0).toFixed(2);
       lrBillNo.value = lr.billNo || ''; lrBillDate.value = lr.billDate || ''; lrBillStatus.value = lr.billStatus || 'Pending';
       lrDriver.value = lr.driver || ''; lrDrvSal.value = lr.drvSal || 0; lrDrvAdv.value = lr.drvAdv || 0; lrDrvDed.value = lr.drvDed || 0;
@@ -959,7 +964,10 @@
         lrComm.value = '0.00';
       } else {
         if (!manualFreight && or > 0 && w > 0) lrHiredFreight.value = (w * or).toFixed(2);
-        lrComm.value = Math.max(0, total - (parseFloat(lrHiredFreight.value) || 0)).toFixed(2);
+        const hFreight = parseFloat(lrHiredFreight.value) || 0;
+        const hAdv = parseFloat(document.getElementById('lrHireAdv')?.value) || 0;
+        if (document.getElementById('lrHireBal')) lrHireBal.value = Math.max(0, hFreight - hAdv).toFixed(2);
+        lrComm.value = Math.max(0, total - hFreight).toFixed(2);
       }
       lrDrvNet.value = ((parseFloat(lrDrvSal.value) || 0) - (parseFloat(lrDrvAdv.value) || 0) - (parseFloat(lrDrvDed.value) || 0)).toFixed(2);
     }
@@ -987,7 +995,10 @@
         route: `${cleanFrom} - ${cleanTo}`,
         weight: +lrWeight.value || 0, rate: +lrRate.value || 0, short: +lrShort.value || 0,
         type: lrType.value, hireOwner: lrType.value === 'hired' ? cleanHireOwner : '', ownerRate: +lrOwnerRate.value || 0, ownFreight: +lrOwnFreight.value || 0,
-        hiredFreight: +lrHiredFreight.value || 0, comm: +lrComm.value || 0, total: +lrTotal.value || 0,
+        hiredFreight: +lrHiredFreight.value || 0,
+        hireAdv: lrType.value === 'hired' ? (+document.getElementById('lrHireAdv')?.value || 0) : 0,
+        hireAdvDate: lrType.value === 'hired' ? (document.getElementById('lrHireAdvDate')?.value || '') : '',
+        comm: +lrComm.value || 0, total: +lrTotal.value || 0,
         billNo: lrBillNo.value.trim(), billDate: lrBillDate.value, billStatus: lrBillStatus.value || 'Pending',
         isFinalized: Boolean(prev?.isFinalized), finalizedBillId: prev?.finalizedBillId ?? null,
         hirePaid: Boolean(prev?.hirePaid), ownSettled: Boolean(prev?.ownSettled),
@@ -1165,16 +1176,22 @@
         if (prev === '__ALL__' || owners.some(o => o.toLowerCase() === prev.toLowerCase())) ownerSel.value = prev;
       }
       const rows = getHireReportRows();
-      const totalPayable = rows.reduce((a, b) => a + (+b.hiredFreight || 0), 0);
+      const totalFreight = rows.reduce((a, b) => a + (+b.hiredFreight || 0), 0);
+      const totalAdv = rows.reduce((a, b) => a + (+b.hireAdv || 0), 0);
+      const totalPayable = Math.max(0, totalFreight - totalAdv);
       const badge = document.getElementById('hireSummaryBadge');
       if (badge) badge.innerText = `${rows.length} LRs • Payable ₹${Math.round(totalPayable).toLocaleString('en-IN')}`;
-      tbody.innerHTML = rows.length ? rows.map(x => `<tr>
+      tbody.innerHTML = rows.length ? rows.map(x => {
+        const hf = +x.hiredFreight || 0, ha = +x.hireAdv || 0, bal = Math.max(0, hf - ha);
+        return `<tr>
         <td class="p-3 text-center no-print"><input type="checkbox" ${selectedHireIds.has(x.id)?'checked':''} onchange="selectedHireIds[this.checked?'add':'delete'](${x.id})" /></td>
         <td class="p-3">${x.date||'-'}</td><td class="p-3 font-semibold">${x.invoiceNo||x.no||'-'}</td><td class="p-3">${x.truck||'-'}</td><td class="p-3 font-semibold text-amber-800">${x.hireOwner||'-'}</td><td class="p-3">${x.party||'-'}</td><td class="p-3">${x.route||'-'}</td>
-        <td class="p-3 text-right">${x.weight||0}</td><td class="p-3 text-right font-bold">₹${(+x.hiredFreight||0).toLocaleString('en-IN')}</td>
+        <td class="p-3 text-right">${x.weight||0}</td><td class="p-3 text-right font-semibold">₹${hf.toLocaleString('en-IN')}</td>
+        <td class="p-3 text-right text-blue-700 font-semibold">₹${ha.toLocaleString('en-IN')}</td><td class="p-3">${x.hireAdvDate||'-'}</td>
+        <td class="p-3 text-right font-bold text-slate-900">₹${bal.toLocaleString('en-IN')}</td>
         <td class="p-3">${x.hireBilled ? '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">In Final Hire Bill</span>' : (x.hirePaid ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">Paid</span>' : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">Pending</span>')}</td>
         <td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button></td>
-      </tr>`).join('') : '<tr><td colspan="11" class="p-6 text-center text-slate-400">No pending hired truck LRs.</td></tr>';
+      </tr>`; }).join('') : '<tr><td colspan="14" class="p-6 text-center text-slate-400">No pending hired truck LRs.</td></tr>';
     }
     function toggleAllHireSelect(checked) { selectedHireIds = checked ? new Set(getHireReportRows().map(x=>x.id)) : new Set(); renderHirePaymentReport(); }
     function markSelectedHirePaid() { (window.db.lrs || []).forEach(x => { if (selectedHireIds.has(x.id)) x.hirePaid = true; }); selectedHireIds.clear(); saveDB(); }

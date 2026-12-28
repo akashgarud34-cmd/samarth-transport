@@ -334,19 +334,19 @@
         <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
           <div class="lg:col-span-2">
             <label class="text-xs font-semibold text-slate-700">Select Company / Party</label>
-            <select id="billingCompanySelect" onchange="onBillingFilterChange()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
+            <select id="billingCompanySelect" onchange="onBillingCompanyChange()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
               <option value="__ALL__">All Companies</option>
             </select>
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-700">Site / To Destination</label>
-            <select id="billingSiteSelect" onchange="onBillingFilterChange()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-amber-50/60">
+            <select id="billingSiteSelect" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
               <option value="__ALL__">All Sites</option>
             </select>
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-700">Bill Status Filter</label>
-            <select id="billingStatusFilter" onchange="onBillingFilterChange()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
+            <select id="billingStatusFilter" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
               <option value="__ALL__">All Status</option>
               <option value="Pending">Pending</option>
               <option value="Sent">Sent</option>
@@ -354,19 +354,12 @@
             </select>
           </div>
           <div>
-            <label class="text-xs font-semibold text-slate-700">Bill No. (Site Wise)</label>
-            <input type="text" id="billingHeaderNo" oninput="renderCompanyBilling()" placeholder="e.g. SE/172" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
+            <label class="text-xs font-semibold text-slate-700">Bill No. (Optional)</label>
+            <input type="text" id="billingHeaderNo" oninput="renderCompanyBilling()" placeholder="e.g. 176" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
           </div>
           <div>
             <label class="text-xs font-semibold text-slate-700">Bill Date</label>
             <input type="date" id="billingHeaderDate" onchange="renderCompanyBilling()" class="w-full mt-1 p-2.5 border rounded-lg text-sm">
-          </div>
-        </div>
-        <div class="no-print flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div id="billingSelectedSummary" class="font-semibold text-slate-700">Selected for Bill: 0 LRs • ₹0</div>
-          <div class="flex gap-2">
-            <button type="button" onclick="toggleAllBillingSelect(true)" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold">Select All Site LRs</button>
-            <button type="button" onclick="toggleAllBillingSelect(false)" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold">Clear Selection</button>
           </div>
         </div>
 
@@ -397,6 +390,13 @@
             </div>
             <div class="text-xs text-slate-600 font-semibold">
               <span id="bill-print-meta"></span>
+            </div>
+          </div>
+          <div class="no-print px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="billing-selected-info" class="font-semibold text-slate-700">Selected: All matching LRs</span>
+            <div class="flex gap-2">
+              <button type="button" onclick="toggleAllBillingSelect(true)" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-900 rounded font-bold">Select All</button>
+              <button type="button" onclick="toggleAllBillingSelect(false)" class="px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-900 rounded font-bold">Clear Selection</button>
             </div>
           </div>
           <table class="w-full text-left text-sm">
@@ -1672,16 +1672,15 @@
     window.restoreBackup = restoreBackup;
 
     let selectedBillingIds = new Set();
-    let billingSelectionInitialized = false;
+    let billingSelectionTouched = false;
 
     function getLRToSite(lr) {
-      if (lr.to && String(lr.to).trim()) return cleanLocationValue(lr.to) || String(lr.to).trim();
       const parts = String(lr.route || '').split(' - ');
-      const rawTo = parts.length > 1 ? parts.slice(1).join(' - ').trim() : '';
-      return cleanLocationValue(rawTo) || rawTo;
+      const rawTo = lr.to || parts.slice(1).join(' - ') || '';
+      return (typeof cleanLocationValue === 'function' ? cleanLocationValue(rawTo) : rawTo).trim();
     }
 
-    function getFilteredBillingLRs() {
+    function getBillingCompanyAndSiteFilteredLRs() {
       const lrs = getFilteredList('lrs');
       const selComp = document.getElementById('billingCompanySelect')?.value || '__ALL__';
       const selSite = document.getElementById('billingSiteSelect')?.value || '__ALL__';
@@ -1696,45 +1695,36 @@
       });
     }
 
-    function getBillModalLRs() {
-      const filtered = getFilteredBillingLRs();
-      const chosen = filtered.filter(x => selectedBillingIds.has(x.id));
-      return chosen.length ? chosen : filtered;
+    function getFilteredBillingLRs() {
+      const matching = getBillingCompanyAndSiteFilteredLRs();
+      if (!billingSelectionTouched) return matching;
+      return matching.filter(x => selectedBillingIds.has(x.id));
     }
 
-    function updateBillingSelectionSummary() {
-      const filtered = getFilteredBillingLRs();
-      const chosen = filtered.filter(x => selectedBillingIds.has(x.id));
-      const amt = chosen.reduce((a, b) => a + (Number(b.total) || 0), 0);
-      const el = document.getElementById('billingSelectedSummary');
-      if (el) {
-        el.innerText = chosen.length
-          ? `Selected for Bill: ${chosen.length} of ${filtered.length} LRs • ₹${Math.round(amt).toLocaleString('en-IN')}`
-          : `No rows ticked — Bill will use all ${filtered.length} filtered LRs`;
-      }
-      const master = document.getElementById('billingSelectAllChk');
-      if (master) master.checked = filtered.length > 0 && chosen.length === filtered.length;
-    }
-
-    function toggleBillingRow(id, checked) {
-      if (checked) selectedBillingIds.add(id);
-      else selectedBillingIds.delete(id);
-      updateBillingSelectionSummary();
-    }
-
-    function toggleAllBillingSelect(checked) {
-      const filtered = getFilteredBillingLRs();
-      filtered.forEach(x => {
-        if (checked) selectedBillingIds.add(x.id);
-        else selectedBillingIds.delete(x.id);
-      });
+    function onBillingCompanyChange() {
+      billingSelectionTouched = false;
+      selectedBillingIds.clear();
+      const siteSel = document.getElementById('billingSiteSelect');
+      if (siteSel) siteSel.value = '__ALL__';
       renderCompanyBilling();
     }
 
-    function onBillingFilterChange() {
-      const filtered = getFilteredBillingLRs();
-      selectedBillingIds = new Set(filtered.map(x => x.id));
-      billingSelectionInitialized = true;
+    function toggleBillingRow(id, checked) {
+      const matching = getBillingCompanyAndSiteFilteredLRs();
+      if (!billingSelectionTouched) {
+        selectedBillingIds = new Set(matching.map(x => x.id));
+        billingSelectionTouched = true;
+      }
+      if (checked) selectedBillingIds.add(id);
+      else selectedBillingIds.delete(id);
+      renderCompanyBilling();
+    }
+
+    function toggleAllBillingSelect(checked) {
+      const matching = getBillingCompanyAndSiteFilteredLRs();
+      billingSelectionTouched = true;
+      if (checked) selectedBillingIds = new Set(matching.map(x => x.id));
+      else selectedBillingIds.clear();
       renderCompanyBilling();
     }
 
@@ -1767,60 +1757,67 @@
         selEl.value = prevComp;
       }
 
+      const selComp = selEl.value;
       if (siteEl) {
         const prevSite = siteEl.value || '__ALL__';
-        const compPool = selEl.value === '__ALL__'
+        const companyLRs = selComp === '__ALL__'
           ? lrs
-          : lrs.filter(x => (x.party || '').trim().toLowerCase() === selEl.value.toLowerCase());
-        const sites = Array.from(new Set(
-          compPool.map(x => getLRToSite(x)).filter(Boolean)
-        )).sort((a, b) => a.localeCompare(b));
+          : lrs.filter(x => (x.party || '').trim().toLowerCase() === selComp.toLowerCase());
+        const sites = Array.from(new Set(companyLRs.map(getLRToSite).filter(Boolean)))
+          .sort((a, b) => a.localeCompare(b));
         siteEl.innerHTML = '<option value="__ALL__">All Sites</option>' +
           sites.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
         if (prevSite === '__ALL__' || sites.some(s => s.toLowerCase() === prevSite.toLowerCase())) {
           siteEl.value = prevSite;
-        } else {
-          siteEl.value = '__ALL__';
         }
       }
 
-      const filtered = getFilteredBillingLRs();
-      if (!billingSelectionInitialized && filtered.length) {
-        filtered.forEach(x => selectedBillingIds.add(x.id));
-        billingSelectionInitialized = true;
-      }
+      const matching = getBillingCompanyAndSiteFilteredLRs();
+      const activeRows = getFilteredBillingLRs();
+      const selSite = siteEl?.value || '__ALL__';
 
-      const selComp = selEl.value;
-      const selSite = siteEl ? siteEl.value : '__ALL__';
-      const totalAmt = filtered.reduce((a, b) => a + (+b.total || 0), 0);
-      const pendingAmt = filtered.filter(x => (x.billStatus || 'Pending') !== 'Paid').reduce((a, b) => a + (+b.total || 0), 0);
-      const totalWt = filtered.reduce((a, b) => a + (+b.weight || 0), 0);
+      const totalAmt = activeRows.reduce((a, b) => a + (+b.total || 0), 0);
+      const pendingAmt = activeRows.filter(x => (x.billStatus || 'Pending') !== 'Paid').reduce((a, b) => a + (+b.total || 0), 0);
+      const totalWt = activeRows.reduce((a, b) => a + (+b.weight || 0), 0);
 
-      document.getElementById('bill-company-name').innerText = selComp === '__ALL__'
-        ? (selSite === '__ALL__' ? 'All Companies' : `All • ${selSite}`)
-        : (selSite === '__ALL__' ? selComp : `${selComp} (${selSite})`);
-      document.getElementById('bill-count-wt').innerText = `${filtered.length} LRs • ${totalWt.toFixed(2)} MT`;
+      document.getElementById('bill-company-name').innerText =
+        (selComp === '__ALL__' ? 'All Companies' : selComp) + (selSite !== '__ALL__' ? ` • ${selSite}` : '');
+      document.getElementById('bill-count-wt').innerText = `${activeRows.length} LRs • ${totalWt.toFixed(2)} MT`;
       document.getElementById('bill-total-amt').innerText = '₹' + totalAmt.toLocaleString('en-IN');
       document.getElementById('bill-pending-amt').innerText = '₹' + pendingAmt.toLocaleString('en-IN');
+
+      const selInfo = document.getElementById('billing-selected-info');
+      if (selInfo) {
+        selInfo.innerText = `Selected: ${activeRows.length} of ${matching.length} LRs`;
+      }
+      const masterChk = document.getElementById('billingSelectAllChk');
+      if (masterChk) {
+        masterChk.checked = matching.length > 0 && activeRows.length === matching.length;
+      }
 
       const bNo = (document.getElementById('billingHeaderNo')?.value || '').trim();
       const bDate = (document.getElementById('billingHeaderDate')?.value || '').trim();
       const activeFY = getActiveFY();
-      const scopeLabel = `${selComp === '__ALL__' ? 'All Companies' : selComp}${selSite !== '__ALL__' ? ' — Site: ' + selSite : ''}`;
-      document.getElementById('bill-print-title').innerText = `Company Bill Statement — ${scopeLabel}`;
-      document.getElementById('bill-print-meta').innerText = [activeFY !== '__ALL__' ? `FY ${activeFY}` : '', bNo ? `Bill No: ${bNo}` : '', bDate ? `Date: ${bDate}` : '', `Total: ₹${totalAmt.toLocaleString('en-IN')}`].filter(Boolean).join('  |  ');
+      document.getElementById('bill-print-title').innerText =
+        `Company Bill Statement — ${selComp === '__ALL__' ? 'All Companies' : selComp}${selSite !== '__ALL__' ? ` (${selSite})` : ''}`;
+      document.getElementById('bill-print-meta').innerText = [
+        activeFY !== '__ALL__' ? `FY ${activeFY}` : '',
+        selSite !== '__ALL__' ? `Site: ${selSite}` : '',
+        bNo ? `Bill No: ${bNo}` : '',
+        bDate ? `Date: ${bDate}` : '',
+        `Total: ₹${totalAmt.toLocaleString('en-IN')}`
+      ].filter(Boolean).join('  |  ');
 
-      if (!filtered.length) {
+      if (!matching.length) {
         tbody.innerHTML = '<tr><td colspan="12" class="p-6 text-center text-slate-400">No LRs found for selected company / site / Financial Year.</td></tr>';
-        updateBillingSelectionSummary();
         return;
       }
 
-      tbody.innerHTML = filtered.map(x => {
+      tbody.innerHTML = matching.map(x => {
         const st = x.billStatus || 'Pending';
-        const chk = selectedBillingIds.has(x.id) ? 'checked' : '';
+        const isChecked = !billingSelectionTouched || selectedBillingIds.has(x.id);
         return `<tr>
-          <td class="p-3 text-center no-print"><input type="checkbox" ${chk} onchange="toggleBillingRow(${x.id}, this.checked)" /></td>
+          <td class="p-3 text-center no-print"><input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleBillingRow(${x.id}, this.checked)" /></td>
           <td class="p-3 whitespace-nowrap">${x.date || '-'}</td>
           <td class="p-3 font-semibold whitespace-nowrap">${x.invoiceNo || x.no || '-'}</td>
           <td class="p-3 whitespace-nowrap">${x.truck || '-'}</td>
@@ -1843,31 +1840,28 @@
           </td>
         </tr>`;
       }).join('');
-      updateBillingSelectionSummary();
     }
 
     function exportCompanyBillingCSV() {
-      const filtered = getBillModalLRs();
+      const rows = getFilteredBillingLRs();
       const selComp = document.getElementById('billingCompanySelect')?.value || 'All_Companies';
       const selSite = document.getElementById('billingSiteSelect')?.value || 'All_Sites';
-      let csv = 'FY,Date,Invoice No,Truck,Company,Site,Route,Weight(MT),Rate,Total,BillNo,Status
-';
-      filtered.forEach(x => {
-        csv += `${x.fy || getFYFromDate(x.date)},${x.date || ''},${x.invoiceNo || x.no || ''},${x.truck || ''},"${(x.party || '').replace(/"/g, '""')}","${getLRToSite(x).replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight || 0},${x.rate || 0},${x.total || 0},${x.billNo || ''},${x.billStatus || 'Pending'}
-`;
+      let csv = 'FY,Date,Invoice No,Truck,Company,Route,Weight(MT),Rate,Total,BillNo,Status\n';
+      rows.forEach(x => {
+        csv += `${x.fy || getFYFromDate(x.date)},${x.date || ''},${x.invoiceNo || x.no || ''},${x.truck || ''},"${(x.party || '').replace(/"/g, '""')}","${(x.route || '').replace(/"/g, '""')}",${x.weight || 0},${x.rate || 0},${x.total || 0},${x.billNo || ''},${x.billStatus || 'Pending'}\n`;
       });
-      const safeName = `${selComp}_${selSite}`.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const safeComp = selComp.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const safeSite = selSite.replace(/[^a-zA-Z0-9_-]+/g, '_');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = `Company_Bill_${safeName}.csv`;
+      a.download = `Company_Bill_${safeComp}_${safeSite}.csv`;
       a.click();
     }
 
-    window.renderCompanyBilling = renderCompanyBilling;
-    window.onBillingFilterChange = onBillingFilterChange;
+    window.onBillingCompanyChange = onBillingCompanyChange;
     window.toggleBillingRow = toggleBillingRow;
     window.toggleAllBillingSelect = toggleAllBillingSelect;
-    window.getBillModalLRs = getBillModalLRs;
+    window.renderCompanyBilling = renderCompanyBilling;
     window.updateBillingBillStatus = updateBillingBillStatus;
     window.exportCompanyBillingCSV = exportCompanyBillingCSV;
 
@@ -2613,18 +2607,19 @@
 
       window.openCompanyBillModal = function() {
         const selComp = document.getElementById('billingCompanySelect')?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
-        const selSite = document.getElementById('billingSiteSelect')?.value || '__ALL__';
         const hNo = document.getElementById('billingHeaderNo')?.value || 'SE/172';
         const hDate = document.getElementById('billingHeaderDate')?.value || new Date().toISOString().slice(0, 10);
-        document.getElementById('invCompanyName').value = selComp === '__ALL__' ? 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD' : selComp;
-        document.getElementById('invBillNo').value = hNo;
-        document.getElementById('invBillDate').value = hDate;
-        if (selSite && selSite !== '__ALL__') {
-          const curCons = document.getElementById('invConsignee').value || '';
-          if (!new RegExp(selSite.replace(/[.*+?^${}()|[\]\]/g, '\\$&'), 'i').test(curCons)) {
-            document.getElementById('invConsignee').value = `${selSite.toUpperCase()} - ${curCons}`;
+        const compName = selComp === '__ALL__' ? 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD' : selComp;
+        document.getElementById('invCompanyName').value = compName;
+        const selSite = document.getElementById('billingSiteSelect')?.value || '__ALL__';
+        if (selSite !== '__ALL__') {
+          const baseConsignee = document.getElementById('invConsignee')?.value || '';
+          if (!new RegExp(selSite.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(baseConsignee)) {
+            document.getElementById('invConsignee').value = `${compName} - SITE: ${selSite}`;
           }
         }
+        document.getElementById('invBillNo').value = hNo;
+        document.getElementById('invBillDate').value = hDate;
         window.refreshBillPreview();
         document.getElementById('companyBillModal').classList.remove('hidden');
       };
@@ -2636,7 +2631,7 @@
 
       window.refreshBillPreview = function() {
         const mode = document.getElementById('invDocMode')?.value || 'invoice';
-        const filtered = typeof getBillModalLRs === 'function' ? getBillModalLRs() : (typeof getFilteredBillingLRs === 'function' ? getFilteredBillingLRs() : []);
+        const filtered = typeof getFilteredBillingLRs === 'function' ? getFilteredBillingLRs() : [];
         const comp = (document.getElementById('invCompanyName')?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD').trim();
         const bNo = (document.getElementById('invBillNo')?.value || '-').trim() || '-';
         const bDateRaw = document.getElementById('invBillDate')?.value || '-';

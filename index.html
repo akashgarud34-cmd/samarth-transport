@@ -276,6 +276,7 @@
             <div class="own-field"><label class="text-xs font-semibold">Own Truck Freight (₹)</label><input type="number" step="0.01" id="lrOwnFreight" value="0" oninput="calcLR(true)" placeholder="Enter Own Truck Freight" class="w-full mt-1 p-2 border border-emerald-300 bg-emerald-50/40 rounded-lg text-sm font-semibold text-emerald-900"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR(false)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Hired Truck Freight (₹)</label><input type="number" step="0.01" id="lrHiredFreight" value="0" oninput="calcLR(true)" placeholder="Freight to pay hired truck" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold text-amber-900"></div>
+            <div class="hired-field owner-only hidden"><label class="text-xs font-semibold">Commission / Margin (₹)</label><input type="number" step="0.01" id="lrComm" readonly class="w-full mt-1 p-2 bg-amber-50 border border-amber-300 rounded-lg text-sm font-bold text-amber-800"></div>
             <div class="owner-only"><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" step="0.01" id="lrTotal" oninput="onTotalFreightManualInput()" placeholder="Enter Total Freight" class="w-full mt-1 p-2 bg-emerald-50 border border-emerald-300 rounded-lg text-sm font-bold text-emerald-700"></div>
           </div>
 
@@ -1251,6 +1252,7 @@
       lrOwnerRate.value = lr.ownerRate || 0;
       if (document.getElementById('lrOwnFreight')) document.getElementById('lrOwnFreight').value = lr.ownFreight || lr.total || 0;
       if (document.getElementById('lrHiredFreight')) document.getElementById('lrHiredFreight').value = lr.hiredFreight || (lr.weight && lr.ownerRate ? (lr.weight * lr.ownerRate).toFixed(2) : 0);
+      if (document.getElementById('lrComm')) document.getElementById('lrComm').value = (Number(lr.comm) || 0).toFixed(2);
       lrBillNo.value = lr.billNo || '';
       lrBillDate.value = lr.billDate || '';
       lrBillStatus.value = lr.billStatus || 'Pending';
@@ -1324,7 +1326,14 @@
       totalManualOverride = true;
       const isHired = document.getElementById('lrType').value === 'hired';
       const total = parseFloat(document.getElementById('lrTotal').value) || 0;
-      const hFreight = parseFloat(document.getElementById('lrHiredFreight')?.value) || 0;
+      const hFreightEl = document.getElementById('lrHiredFreight');
+      const or = parseFloat(document.getElementById('lrOwnerRate')?.value) || 0;
+      const w = parseFloat(document.getElementById('lrWeight')?.value) || 0;
+      let hFreight = parseFloat(hFreightEl?.value) || 0;
+      if (isHired && hFreight === 0 && or > 0 && w > 0 && hFreightEl) {
+        hFreight = w * or;
+        hFreightEl.value = hFreight.toFixed(2);
+      }
       const lrCommEl = document.getElementById('lrComm');
       if (lrCommEl) {
         lrCommEl.value = isHired ? Math.max(0, total - hFreight).toFixed(2) : '0.00';
@@ -1353,12 +1362,18 @@
         }
         const lrCommEl = document.getElementById('lrComm'); if (lrCommEl) lrCommEl.value = '0.00';
       } else {
+        const lrCommEl = document.getElementById('lrComm');
         if (!manualFreight && or > 0 && w > 0 && hiredFreightEl) {
           hiredFreightEl.value = (w * or).toFixed(2);
         }
         const hFreight = parseFloat(hiredFreightEl ? hiredFreightEl.value : 0) || 0;
-        const comm = total > 0 ? Math.max(0, total - hFreight) : Math.max(0, (r - or) * w);
-        const lrCommEl = document.getElementById('lrComm'); if (lrCommEl) lrCommEl.value = comm.toFixed(2);
+        const rateDiffComm = (r > 0 && or > 0 && w > 0) ? Math.max(0, (r - or) * w) : 0;
+        const comm = total > 0 ? Math.max(0, total - hFreight) : rateDiffComm;
+        if (total === 0 && hFreight === 0 && rateDiffComm > 0 && totalEl) {
+          total = w * r;
+          totalEl.value = total.toFixed(2);
+        }
+        if (lrCommEl) lrCommEl.value = comm.toFixed(2);
       }
 
       const sal = parseFloat(document.getElementById('lrDrvSal').value) || 0;
@@ -1404,7 +1419,7 @@
         fy,
         date: lrDate.value, no: invVal, invoiceNo: invVal, truck: lrTruck.value, party: lrParty.value, consignor: cleanConsignor, consignee: cleanConsignee,
         from: cleanFrom, to: cleanTo, route: `${cleanFrom} - ${cleanTo}`, weight: +lrWeight.value, rate: +lrRate.value, short: +lrShort.value,
-        type: lrType.value, ownerRate: +lrOwnerRate.value, ownFreight: +(document.getElementById('lrOwnFreight')?.value || 0), hiredFreight: +(document.getElementById('lrHiredFreight')?.value || 0), comm: (lrType.value === 'hired' ? Math.max(0, (+lrTotal.value || 0) - (+(document.getElementById('lrHiredFreight')?.value || 0))) : 0), total: +lrTotal.value,
+        type: lrType.value, ownerRate: +lrOwnerRate.value, ownFreight: +(document.getElementById('lrOwnFreight')?.value || 0), hiredFreight: +(document.getElementById('lrHiredFreight')?.value || 0), comm: (lrType.value === 'hired' ? ((+(document.getElementById('lrComm')?.value || 0)) || Math.max(0, (+lrTotal.value || 0) - (+(document.getElementById('lrHiredFreight')?.value || 0)))) : 0), total: +lrTotal.value,
         billNo: lrBillNo.value, billDate: lrBillDate.value, billStatus: lrBillStatus.value,
         driver: lrDriver.value, drvSal: +lrDrvSal.value, drvAdv: +lrDrvAdv.value, drvDed: +lrDrvDed.value, drvNet: +lrDrvNet.value,
         hasPhoto

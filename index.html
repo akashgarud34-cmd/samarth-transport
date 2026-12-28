@@ -260,9 +260,9 @@
                 </datalist>
               </div>
             </div>
-            <div><label class="text-xs font-semibold">Weight (MT)</label><input type="number" step="0.01" id="lrWeight" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div class="owner-only"><label class="text-xs font-semibold">Party Rate / MT (₹)</label><input type="number" step="0.01" id="lrRate" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div class="owner-only"><label class="text-xs font-semibold">Short Weight (₹)</label><input type="number" step="0.01" id="lrShort" value="0" oninput="calcLR()" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div><label class="text-xs font-semibold">Weight (MT)</label><input type="number" step="0.01" id="lrWeight" value="0" oninput="totalManualOverride=false; calcLR(false, true)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="owner-only"><label class="text-xs font-semibold">Party Rate / MT (₹)</label><input type="number" step="0.01" id="lrRate" value="0" oninput="totalManualOverride=false; calcLR(false, true)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+            <div class="owner-only"><label class="text-xs font-semibold">Short Weight (₹)</label><input type="number" step="0.01" id="lrShort" value="0" oninput="totalManualOverride=false; calcLR(false, true)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t">
@@ -276,7 +276,7 @@
             <div class="own-field"><label class="text-xs font-semibold">Own Truck Freight (₹)</label><input type="number" step="0.01" id="lrOwnFreight" value="0" oninput="calcLR(true)" placeholder="Enter Own Truck Freight" class="w-full mt-1 p-2 border border-emerald-300 bg-emerald-50/40 rounded-lg text-sm font-semibold text-emerald-900"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Owner / Broker Rate / MT (₹)</label><input type="number" step="0.01" id="lrOwnerRate" value="0" oninput="calcLR(false)" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div class="hired-field hidden"><label class="text-xs font-semibold">Hired Truck Freight (₹)</label><input type="number" step="0.01" id="lrHiredFreight" value="0" oninput="calcLR(true)" placeholder="Freight to pay hired truck" class="w-full mt-1 p-2 border border-amber-300 bg-amber-50/40 rounded-lg text-sm font-semibold text-amber-900"></div>
-            <div class="owner-only"><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" id="lrTotal" readonly class="w-full mt-1 p-2 bg-emerald-50 border rounded-lg text-sm font-bold text-emerald-700"></div>
+            <div class="owner-only"><label class="text-xs font-semibold">Total Party Freight (₹)</label><input type="number" step="0.01" id="lrTotal" oninput="onTotalFreightManualInput()" placeholder="Enter Total Freight" class="w-full mt-1 p-2 bg-emerald-50 border border-emerald-300 rounded-lg text-sm font-bold text-emerald-700"></div>
           </div>
 
           <div class="owner-only grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t">
@@ -1259,8 +1259,11 @@
       lrDrvAdv.value = lr.drvAdv || 0;
       lrDrvDed.value = lr.drvDed || 0;
 
+      totalManualOverride = true;
       toggleHired();
-      calcLR();
+      if (document.getElementById('lrTotal')) {
+        document.getElementById('lrTotal').value = (Number(lr.total) || 0).toFixed(2);
+      }
 
       document.getElementById('editBanner').classList.remove('hidden');
       document.getElementById('editBannerNo').innerText = lr.invoiceNo || lr.no || '-';
@@ -1315,12 +1318,29 @@
       calcLR();
     }
 
-    function calcLR(manualFreight = false) {
+    let totalManualOverride = false;
+
+    function onTotalFreightManualInput() {
+      totalManualOverride = true;
+      const isHired = document.getElementById('lrType').value === 'hired';
+      const total = parseFloat(document.getElementById('lrTotal').value) || 0;
+      const hFreight = parseFloat(document.getElementById('lrHiredFreight')?.value) || 0;
+      const lrCommEl = document.getElementById('lrComm');
+      if (lrCommEl) {
+        lrCommEl.value = isHired ? Math.max(0, total - hFreight).toFixed(2) : '0.00';
+      }
+    }
+
+    function calcLR(manualFreight = false, fromRateOrWeight = false) {
       const w = parseFloat(document.getElementById('lrWeight').value) || 0;
       const r = parseFloat(document.getElementById('lrRate').value) || 0;
       const s = parseFloat(document.getElementById('lrShort').value) || 0;
-      const total = Math.max(0, (w * r) - s);
-      document.getElementById('lrTotal').value = total.toFixed(2);
+      const totalEl = document.getElementById('lrTotal');
+      let total = parseFloat(totalEl.value) || 0;
+      if (fromRateOrWeight || !totalManualOverride) {
+        total = Math.max(0, (w * r) - s);
+        totalEl.value = total.toFixed(2);
+      }
 
       const isHired = document.getElementById('lrType').value === 'hired';
       const ownFreightEl = document.getElementById('lrOwnFreight');
@@ -1608,6 +1628,7 @@
     window.switchTab = switchTab;
     window.toggleHired = toggleHired;
     window.calcLR = calcLR;
+    window.onTotalFreightManualInput = onTotalFreightManualInput;
     window.handleImageUpload = handleImageUpload;
     window.handleMobileInvoiceUpload = handleMobileInvoiceUpload;
     window.clearScanPreview = clearScanPreview;

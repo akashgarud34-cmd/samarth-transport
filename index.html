@@ -1153,6 +1153,17 @@
 
       const matching = getBillingCompanyAndSiteFilteredLRs(), activeRows = window.getFilteredBillingLRs();
       const totalAmt = activeRows.reduce((a,b)=>a+(+b.total||0),0), pendingAmt = activeRows.filter(x=>(x.billStatus||'Pending')!=='Paid').reduce((a,b)=>a+(+b.total||0),0), totalWt = activeRows.reduce((a,b)=>a+(+b.weight||0),0);
+      const hNoEl = document.getElementById('billingHeaderNo');
+      if (hNoEl && !hNoEl.value.trim()) {
+        const exB = (window.db && Array.isArray(window.db.finalizedBills)) ? window.db.finalizedBills : [];
+        let mSeq = 171, dPre = 'SE/', pLen = 0;
+        exB.forEach(b => {
+          const raw = String(b && b.billNo ? b.billNo : '').trim();
+          const m = raw.match(/^(.*?)(\d+)$/);
+          if (m) { const num = parseInt(m[2], 10); if (!Number.isNaN(num) && num >= mSeq) { mSeq = num; dPre = m[1] || 'SE/'; pLen = m[2].length; } }
+        });
+        hNoEl.placeholder = dPre + (pLen ? String(mSeq + 1).padStart(pLen, '0') : String(mSeq + 1));
+      }
       document.getElementById('bill-company-name').innerText = selEl.value === '__ALL__' ? 'All Companies' : selEl.value;
       document.getElementById('bill-count-wt').innerText = `${activeRows.length} LRs • ${totalWt.toFixed(2)} MT`;
       document.getElementById('bill-total-amt').innerText = '₹' + totalAmt.toLocaleString('en-IN');
@@ -1233,7 +1244,26 @@
       const defaultOwner = rows[0].hireOwner || rows[0].party || 'Hired Truck Owner';
       const owner = prompt('Owner / Broker Name:', defaultOwner);
       if (owner === null) return;
-      const billNo = prompt('Hire Bill No.:', 'HB-' + new Date().toISOString().slice(2,10).replace(/-/g,''));
+      const existingHireBills = (window.db && Array.isArray(window.db.finalizedHireBills)) ? window.db.finalizedHireBills : [];
+      let maxSeq = 0;
+      let detectedPrefix = 'HB-';
+      let padLen = 3;
+      existingHireBills.forEach(b => {
+        const raw = String(b && b.billNo ? b.billNo : '').trim();
+        const m = raw.match(/^(.*?)(\d+)$/);
+        if (m) {
+          const num = parseInt(m[2], 10);
+          if (!Number.isNaN(num) && num >= maxSeq) {
+            maxSeq = num;
+            detectedPrefix = m[1] || 'HB-';
+            padLen = Math.max(3, m[2].length);
+          }
+        }
+      });
+      const nextHireBillNo = existingHireBills.length
+        ? (detectedPrefix + String(maxSeq + 1).padStart(padLen, '0'))
+        : 'HB-001';
+      const billNo = prompt('Hire Bill No.:', nextHireBillNo);
       if (billNo === null) return;
       const billDate = new Date().toISOString().slice(0, 10);
       const totalPayable = rows.reduce((a, b) => a + (+b.hiredFreight || 0), 0);
@@ -1496,7 +1526,24 @@
       window.openCompanyBillModal = function() {
         const c = billingCompanySelect?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
         invCompanyName.value = c === '__ALL__' ? 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD' : c;
-        invBillNo.value = billingHeaderNo?.value || 'SE/172';
+        const existingBills = (window.db && Array.isArray(window.db.finalizedBills)) ? window.db.finalizedBills : [];
+        let maxSeq = 171;
+        let detectedPrefix = 'SE/';
+        let padLen = 0;
+        existingBills.forEach(b => {
+          const raw = String(b && b.billNo ? b.billNo : '').trim();
+          const m = raw.match(/^(.*?)(\d+)$/);
+          if (m) {
+            const num = parseInt(m[2], 10);
+            if (!Number.isNaN(num) && num >= maxSeq) {
+              maxSeq = num;
+              detectedPrefix = m[1] || 'SE/';
+              padLen = m[2].length;
+            }
+          }
+        });
+        const nextBillNo = detectedPrefix + (padLen ? String(maxSeq + 1).padStart(padLen, '0') : String(maxSeq + 1));
+        invBillNo.value = (billingHeaderNo?.value || '').trim() || nextBillNo;
         invBillDate.value = billingHeaderDate?.value || new Date().toISOString().slice(0, 10);
         refreshBillPreview();
         companyBillModal.classList.remove('hidden');

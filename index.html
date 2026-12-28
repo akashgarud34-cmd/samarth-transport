@@ -1190,9 +1190,14 @@
       (window.db?.finalizedHireBills || []).forEach(b => (b.lrIds || []).forEach(id => s.add(id)));
       return s;
     }
-    function getUnbilledHireLRs() {
+    function isLrInHireBill(lr) {
+      if (!lr) return false;
+      if (Boolean(lr.hireBilled) || Boolean(lr.hireBillId)) return true;
       const finSet = getFinalizedHireLrIdSet();
-      return getFilteredList('lrs').filter(x => x.type === 'hired' && !(Boolean(x.hireBilled) || finSet.has(x.id)));
+      return finSet.has(lr.id);
+    }
+    function getUnbilledHireLRs() {
+      return getFilteredList('lrs').filter(x => x.type === 'hired' && !isLrInHireBill(x));
     }
     function getHireReportRows() {
       const view = document.getElementById('hireViewFilter')?.value || 'unbilled';
@@ -1239,7 +1244,17 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Hire_Payments.csv'; a.click();
     }
     function openHireBillModal() {
-      const rows = getHireReportRows().filter(x => !selectedHireIds.size || selectedHireIds.has(x.id));
+      const rawSelected = getHireReportRows().filter(x => !selectedHireIds.size || selectedHireIds.has(x.id));
+      const alreadyBilled = rawSelected.filter(x => isLrInHireBill(x));
+      const rows = rawSelected.filter(x => !isLrInHireBill(x));
+      if (alreadyBilled.length && !rows.length) {
+        const nos = alreadyBilled.map(x => x.invoiceNo || x.no || x.lrNo || x.id).join(', ');
+        return alert(`Hyache Hire Payment Bill aadhi pasun generate zale ahe (${nos}). Parat generate honar nahi.`);
+      }
+      if (alreadyBilled.length) {
+        const nos = alreadyBilled.map(x => x.invoiceNo || x.no || x.lrNo || x.id).join(', ');
+        alert(`Note: ${nos} he LRs aadhi pasun Final Hire Bill madhe ahet; tyana skip karun urlelya LRs che bill banavle jail.`);
+      }
       if (!rows.length) return alert('Adhi Hire Payment Report madhun LRs select kara.');
       const defaultOwner = rows[0].hireOwner || rows[0].party || 'Hired Truck Owner';
       const owner = prompt('Owner / Broker Name:', defaultOwner);
@@ -1275,6 +1290,12 @@
         totalPayable, totalMargin, status: 'Pending', lrIds: rows.map(x => x.id),
         lrSnapshots: rows.map(x => ({ id: x.id, date: x.date, invoiceNo: x.invoiceNo || x.no || '-', truck: x.truck || '-', route: x.route || '', weight: +x.weight || 0, hiredFreight: +x.hiredFreight || 0, comm: +x.comm || 0 }))
       };
+      const existingHireBills = window.db.finalizedHireBills || [];
+      const newKey = (snap.lrIds || []).slice().sort().join(',');
+      const dupBill = existingHireBills.find(b => (b.lrIds || []).slice().sort().join(',') === newKey);
+      if (dupBill) {
+        return alert(`Ya LRs saathi Hire Bill No. "${dupBill.billNo}" aadhi pasun generate zale ahe.`);
+      }
       window.db.finalizedHireBills.unshift(snap);
       const idSet = new Set(snap.lrIds);
       (window.db.lrs || []).forEach(x => { if (idSet.has(x.id)) { x.hireBilled = true; x.hireBillId = snap.id; } });
@@ -1318,7 +1339,7 @@
         target.lrIds.forEach(lrId => {
           if (!still.has(lrId)) {
             const i = (window.db.lrs || []).findIndex(x => x.id === lrId);
-            if (i !== -1) { window.db.lrs[i].hireBilled = false; delete window.db.lrs[i].hireBillId; }
+            if (i !== -1) { window.db.lrs[i].hireBilled = false; window.db.lrs[i].hireBillId = null; }
           }
         });
       }

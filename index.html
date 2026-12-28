@@ -167,7 +167,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div><label class="text-xs font-semibold">Date</label><input type="date" id="lrDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Invoice No.</label><input type="text" id="lrInvoiceNo" required placeholder="e.g. INV-2026-01" class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-            <div><label class="text-xs font-semibold">Truck Number</label><input type="text" id="lrTruck" required placeholder="MH 12 XX 1234" class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
+            <div><label class="text-xs font-semibold">Truck Number</label><input type="text" id="lrTruck" list="globalTruckList" autocomplete="off" required placeholder="MH 12 XX 1234 (or last 4 digits)" class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
             <div><label class="text-xs font-semibold">Party / Company Name</label><input type="text" id="lrParty" required placeholder="B G SHIRKE CONSTRUCTION..." class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
             <div><label class="text-xs font-semibold">Consignor (Bill To)</label><input type="text" id="lrConsignor" list="consignorList" autocomplete="off" class="w-full mt-1 p-2 border rounded-lg text-sm"><datalist id="consignorList"></datalist></div>
             <div><label class="text-xs font-semibold">Consignee (Ship To)</label><input type="text" id="lrConsignee" list="consigneeList" autocomplete="off" class="w-full mt-1 p-2 border rounded-lg text-sm"><datalist id="consigneeList"></datalist></div>
@@ -373,12 +373,21 @@
       <!-- Own Truck Report -->
       <section id="tab-owntruck" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 class="text-2xl font-bold text-slate-900">Own Truck Report</h2><p class="text-xs text-slate-500">Own truck LRs, diesel, driver salary &amp; expenses.</p></div>
+          <div><h2 class="text-2xl font-bold text-slate-900">Own Truck Report</h2><p class="text-xs text-slate-500">Gadi No. takun tya gadichya sarva entries ekatra select karun report kadha.</p></div>
           <div class="no-print flex flex-wrap gap-2">
             <button type="button" onclick="markSelectedOwnSettled()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">✓ Mark Selected Settled</button>
             <button type="button" onclick="exportOwnTruckCSV()" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold">Export CSV</button>
             <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Print</button>
           </div>
+        </div>
+        <div class="no-print bg-white p-3 rounded-xl shadow-sm border flex flex-wrap items-center gap-3 text-xs">
+          <label for="ownTruckFilterInput" class="font-semibold text-slate-700">Gadi No. (Truck):</label>
+          <input type="text" id="ownTruckFilterInput" list="globalTruckList" autocomplete="off" oninput="onOwnTruckFilterChange()" placeholder="Last 4 digits or full no." class="p-2 border rounded-lg font-semibold uppercase bg-slate-50 min-w-[200px]" />
+          <datalist id="ownTruckFilterList"></datalist>
+          <datalist id="globalTruckList"></datalist>
+          <button type="button" onclick="selectAllForCurrentTruck()" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg font-bold">✓ Select All Entries</button>
+          <button type="button" onclick="clearOwnTruckFilter()" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold">Clear</button>
+          <span id="ownTruckSummaryBadge" class="ml-auto font-bold text-slate-700">0 Entries • Net ₹0</span>
         </div>
         <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
           <table class="w-full text-left text-sm">
@@ -399,7 +408,7 @@
         <h2 class="text-2xl font-bold text-slate-900">Diesel Expenses</h2>
         <form id="dieselForm" class="no-print bg-white p-5 rounded-xl shadow-sm border grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div><label class="text-xs font-semibold">Date</label><input type="date" id="dDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="dTruck" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="dTruck" list="globalTruckList" autocomplete="off" required placeholder="Last 4 digits or full no." class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
           <div><label class="text-xs font-semibold">Litres</label><input type="number" step="0.01" id="dLitre" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           <div><label class="text-xs font-semibold">Amount (₹)</label><input type="number" step="0.01" id="dAmt" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           <button type="submit" class="py-2 bg-amber-500 text-slate-900 font-bold rounded-lg text-sm">+ Add Diesel</button>
@@ -412,7 +421,7 @@
         <h2 class="text-2xl font-bold text-slate-900">Truck Maintenance, Toll &amp; Other Expenses</h2>
         <form id="maintForm" class="no-print bg-white p-5 rounded-xl shadow-sm border grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div><label class="text-xs font-semibold">Date</label><input type="date" id="mDate" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
-          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="mTruck" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
+          <div><label class="text-xs font-semibold">Truck No</label><input type="text" id="mTruck" list="globalTruckList" autocomplete="off" required placeholder="Last 4 digits or full no." class="w-full mt-1 p-2 border rounded-lg text-sm uppercase"></div>
           <div><label class="text-xs font-semibold">Expense Type</label><input type="text" id="mDesc" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           <div><label class="text-xs font-semibold">Amount (₹)</label><input type="number" step="0.01" id="mAmt" required class="w-full mt-1 p-2 border rounded-lg text-sm"></div>
           <button type="submit" class="py-2 bg-amber-500 text-slate-900 font-bold rounded-lg text-sm">+ Add Expense</button>
@@ -639,6 +648,17 @@
       };
       setOpts('consignorList', store.consignor); setOpts('consigneeList', store.consignee); setOpts('hireOwnerList', store.hireOwner);
       setOpts('fromLocationsList', store.from, BASE_LOCATIONS); setOpts('toLocationsList', store.to, BASE_LOCATIONS);
+      // Populate globalTruckList with all unique truck numbers (supports last 4 digits search across app)
+      const truckSet = new Set();
+      [...(window.db?.lrs || []), ...(window.db?.diesel || []), ...(window.db?.maint || [])].forEach(r => {
+        const t = String(r?.truck || '').trim().toUpperCase().replace(/\s+/g, ' ');
+        if (t) truckSet.add(t);
+      });
+      const allTrucks = Array.from(truckSet).sort();
+      const gList = document.getElementById('globalTruckList');
+      if (gList) gList.innerHTML = allTrucks.map(t => `<option value="${t.replace(/"/g, '&quot;')}"></option>`).join('');
+      const oList = document.getElementById('ownTruckFilterList');
+      if (oList) oList.innerHTML = allTrucks.map(t => `<option value="${t.replace(/"/g, '&quot;')}"></option>`).join('');
     }
 
     function getCurrentDefaultFY() {
@@ -1237,23 +1257,58 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Final_Hire_Bills.csv'; a.click();
     }
 
-    // Own Truck Report (Implemented)
+    // Own Truck Report (With Gadi No. Filter & Select All)
     let selectedOwnKeys = new Set();
-    function getOwnTruckRows() {
+    function getAllOwnTruckRowsUnfiltered() {
       const out = [];
       getFilteredList('lrs').filter(x => x.type === 'own').forEach(x => out.push({ key: 'lr_'+x.id, col: 'lrs', id: x.id, date: x.date, truck: x.truck, cat: 'LR Freight', desc: x.route || '-', inc: +x.total || 0, exp: +x.drvSal || 0, settled: Boolean(x.ownSettled) }));
       getFilteredList('diesel').forEach(x => out.push({ key: 'd_'+x.id, col: 'diesel', id: x.id, date: x.date, truck: x.truck, cat: 'Diesel', desc: `${x.litre} L`, inc: 0, exp: +x.amt || 0, settled: Boolean(x.settled) }));
       getFilteredList('maint').forEach(x => out.push({ key: 'm_'+x.id, col: 'maint', id: x.id, date: x.date, truck: x.truck, cat: 'Maintenance', desc: x.desc || '-', inc: 0, exp: +x.amt || 0, settled: Boolean(x.settled) }));
       return out.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
     }
-    function renderOwnTruckReport() {
+    function getOwnTruckRows() {
+      const q = (document.getElementById('ownTruckFilterInput')?.value || '').trim().toUpperCase().replace(/\s+/g, '');
+      const all = getAllOwnTruckRowsUnfiltered();
+      if (!q) return all;
+      return all.filter(r => String(r.truck || '').toUpperCase().replace(/\s+/g, '').includes(q));
+    }
+    function onOwnTruckFilterChange() {
       const rows = getOwnTruckRows();
+      const q = (document.getElementById('ownTruckFilterInput')?.value || '').trim();
+      selectedOwnKeys = q ? new Set(rows.map(r => r.key)) : new Set();
+      renderOwnTruckReport();
+    }
+    function selectAllForCurrentTruck() {
+      selectedOwnKeys = new Set(getOwnTruckRows().map(r => r.key));
+      renderOwnTruckReport();
+    }
+    function clearOwnTruckFilter() {
+      const inp = document.getElementById('ownTruckFilterInput');
+      if (inp) inp.value = '';
+      selectedOwnKeys.clear();
+      renderOwnTruckReport();
+    }
+    function renderOwnTruckReport() {
+      const all = getAllOwnTruckRowsUnfiltered();
+      const listEl = document.getElementById('ownTruckFilterList');
+      if (listEl) {
+        const trucks = Array.from(new Set(all.map(r => (r.truck || '').trim().toUpperCase()).filter(Boolean))).sort();
+        listEl.innerHTML = trucks.map(t => `<option value="${t.replace(/"/g,'&quot;')}"></option>`).join('');
+      }
+      const rows = getOwnTruckRows();
+      const totInc = rows.reduce((a, b) => a + (+b.inc || 0), 0);
+      const totExp = rows.reduce((a, b) => a + (+b.exp || 0), 0);
+      const net = totInc - totExp;
+      const badge = document.getElementById('ownTruckSummaryBadge');
+      if (badge) badge.innerText = `${rows.length} Entries (${selectedOwnKeys.size} selected) • Inc ₹${Math.round(totInc).toLocaleString('en-IN')} • Exp ₹${Math.round(totExp).toLocaleString('en-IN')} • Net ₹${Math.round(net).toLocaleString('en-IN')}`;
+      const chk = document.getElementById('ownSelectAllChk');
+      if (chk) chk.checked = rows.length > 0 && rows.every(r => selectedOwnKeys.has(r.key));
       ownTruckTable.innerHTML = rows.length ? rows.map(r => `<tr>
-        <td class="p-3 text-center no-print"><input type="checkbox" ${selectedOwnKeys.has(r.key)?'checked':''} onchange="selectedOwnKeys[this.checked?'add':'delete']('${r.key}')" /></td>
-        <td class="p-3">${r.date||'-'}</td><td class="p-3">${r.truck||'-'}</td><td class="p-3">${r.cat}</td><td class="p-3">${r.desc}</td>
+        <td class="p-3 text-center no-print"><input type="checkbox" ${selectedOwnKeys.has(r.key)?'checked':''} onchange="selectedOwnKeys[this.checked?'add':'delete']('${r.key}'); renderOwnTruckReport();" /></td>
+        <td class="p-3">${r.date||'-'}</td><td class="p-3 font-semibold">${r.truck||'-'}</td><td class="p-3">${r.cat}</td><td class="p-3">${r.desc}</td>
         <td class="p-3 text-right text-emerald-700 font-semibold">₹${r.inc.toLocaleString('en-IN')}</td><td class="p-3 text-right text-rose-700 font-semibold">₹${r.exp.toLocaleString('en-IN')}</td>
         <td class="p-3">${r.settled ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">Settled</span>' : '<span class="px-2 py-0.5 rounded bg-slate-100 text-xs">Open</span>'}</td>
-      </tr>`).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No own truck entries.</td></tr>';
+      </tr>`).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No own truck entries found.</td></tr>';
     }
     function toggleAllOwnSelect(checked) { selectedOwnKeys = checked ? new Set(getOwnTruckRows().map(r=>r.key)) : new Set(); renderOwnTruckReport(); }
     function markSelectedOwnSettled() {
@@ -1262,9 +1317,10 @@
     }
     function exportOwnTruckCSV() {
       const rows = getOwnTruckRows().filter(r => !selectedOwnKeys.size || selectedOwnKeys.has(r.key));
+      const gadi = (document.getElementById('ownTruckFilterInput')?.value || '').trim().toUpperCase().replace(/\s+/g, '_');
       let csv = 'Date,Truck,Category,Details,Income,Expense,Status\n';
       rows.forEach(r => { csv += `${r.date||''},${r.truck||''},${r.cat},"${(r.desc||'').replace(/"/g,'""')}",${r.inc},${r.exp},${r.settled?'Settled':'Open'}\n`; });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Own_Truck_Report.csv'; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = gadi ? `Own_Truck_${gadi}.csv` : 'Own_Truck_Report.csv'; a.click();
     }
 
     function initRoleGate() {

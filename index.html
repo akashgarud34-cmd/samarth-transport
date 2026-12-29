@@ -1096,7 +1096,7 @@
 
     function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], { type: 'application/json' })); a.download = 'Samartha_Transport_Full_Backup.json'; a.click(); }
     function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
-    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [] }; saveDB(); }; r.readAsText(f); }
+    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [], updatedAt: Date.now() }; saveDB(); }; r.readAsText(f); }
     function exportCSV() { let csv = 'FY,Date,LR No,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.lrNo||''},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
 
     // Role Gate
@@ -1290,7 +1290,6 @@
         totalPayable, totalMargin, status: 'Pending', lrIds: rows.map(x => x.id),
         lrSnapshots: rows.map(x => ({ id: x.id, date: x.date, invoiceNo: x.invoiceNo || x.no || '-', truck: x.truck || '-', route: x.route || '', weight: +x.weight || 0, hiredFreight: +x.hiredFreight || 0, comm: +x.comm || 0 }))
       };
-      const existingHireBills = window.db.finalizedHireBills || [];
       const newKey = (snap.lrIds || []).slice().sort().join(',');
       const dupBill = existingHireBills.find(b => (b.lrIds || []).slice().sort().join(',') === newKey);
       if (dupBill) {

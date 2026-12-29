@@ -25,9 +25,22 @@
       }
       body.printing-bill-sheet #companyBillModal .bill-modal-hide-print { display: none !important; }
       body.printing-bill-sheet #companyBillSheet { padding: 0 !important; margin: 0 !important; width: 100% !important; }
+      body.printing-driver-sheet > *:not(#driverSalaryModal) { display: none !important; }
+      body.printing-driver-sheet #driverSalaryModal {
+        display: block !important; position: static !important; inset: auto !important;
+        background: white !important; padding: 0 !important; margin: 0 !important;
+        overflow: visible !important; width: 100% !important; height: auto !important;
+      }
+      body.printing-driver-sheet #driverSalaryModal > div {
+        max-width: 100% !important; width: 100% !important; border-radius: 0 !important;
+        box-shadow: none !important; margin: 0 !important; overflow: visible !important;
+      }
+      body.printing-driver-sheet #driverSalaryModal .drv-modal-hide-print { display: none !important; }
+      body.printing-driver-sheet #driverSalarySheet { padding: 0 !important; margin: 0 !important; width: 100% !important; }
       @page { size: A4; margin: 10mm; }
     }
     .tab-btn.active { background-color: #f59e0b; color: #0f172a; font-weight: 700; }
+    .drv-subtab.active { background-color: #0f172a; color: #fbbf24; }
     body.role-employee .owner-only { display: none !important; }
   </style>
 </head>
@@ -401,13 +414,120 @@
         </div>
       </section>
 
-      <!-- Drivers, Diesel, Maintenance, Backup -->
+      <!-- Driver Salary & Trip (With Filter, Summary, Deduction Details & Paid Sub-tab) -->
       <section id="tab-drivers" class="tab-content hidden space-y-6">
-        <h2 class="text-2xl font-bold text-slate-900">Driver Salary &amp; Trip Hisheb</h2>
-        <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
-          <table class="w-full text-left text-sm"><thead class="bg-slate-900 text-white text-xs"><tr><th class="p-3">Date</th><th class="p-3">Invoice No</th><th class="p-3">Driver</th><th class="p-3">Salary ₹</th><th class="p-3">Advance ₹</th><th class="p-3">Deduction ₹</th><th class="p-3">Net Payable ₹</th><th class="p-3 no-print">Action</th></tr></thead><tbody id="driverTable" class="divide-y divide-slate-100"></tbody></table>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Driver Salary &amp; Trip Hisheb</h2>
+            <p class="text-xs text-slate-500">Driver name filter kara, deduction details paha, salary bill clear kelyavar te <b>Paid Driver Salaries</b> madhe disel.</p>
+          </div>
+          <div class="no-print flex flex-wrap gap-2 bg-slate-200 p-1 rounded-xl">
+            <button type="button" id="drvSubTabPending" onclick="switchDriverSubTab('pending')" class="drv-subtab active px-4 py-2 rounded-lg text-xs font-bold transition">Pending Driver Salary</button>
+            <button type="button" id="drvSubTabPaid" onclick="switchDriverSubTab('paid')" class="drv-subtab px-4 py-2 rounded-lg text-xs font-bold text-slate-700 transition">Paid Driver Salaries (<span id="drvPaidCountBadge">0</span>)</button>
+          </div>
+        </div>
+
+        <!-- Pending Driver Salary View -->
+        <div id="drvPendingView" class="space-y-5">
+          <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-end gap-3">
+            <div class="min-w-[220px] flex-1">
+              <label for="driverFilterSelect" class="text-xs font-semibold text-slate-700 block mb-1">Driver Name Filter</label>
+              <select id="driverFilterSelect" onchange="onDriverFilterChange()" class="w-full p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
+                <option value="__ALL__">All Drivers (Pending)</option>
+              </select>
+            </div>
+            <button type="button" onclick="openDriverSalaryModalForCurrent()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-lg text-xs font-bold">🧾 Print / PDF Preview</button>
+            <button type="button" onclick="clearDriverSalaryBill()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">✓ Clear &amp; Mark Salary Paid</button>
+            <button type="button" onclick="exportDriverSalaryCSV()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold">Export CSV</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <p class="text-xs font-semibold text-slate-500 uppercase">Total Driver Salary</p>
+              <p id="drv-stat-salary" class="text-xl font-bold text-slate-900 mt-1">₹0</p>
+              <p id="drv-stat-trips" class="text-[11px] text-slate-500 mt-0.5">0 Trips</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <p class="text-xs font-semibold text-slate-500 uppercase">Total Advance</p>
+              <p id="drv-stat-adv" class="text-xl font-bold text-blue-700 mt-1">₹0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <p class="text-xs font-semibold text-slate-500 uppercase">Total Deduction</p>
+              <p id="drv-stat-ded" class="text-xl font-bold text-rose-600 mt-1">₹0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-300 bg-amber-50/40">
+              <p class="text-xs font-semibold text-amber-900 uppercase">Total Pay Amount</p>
+              <p id="drv-stat-net" class="text-xl font-bold text-emerald-700 mt-1">₹0</p>
+            </div>
+          </div>
+
+          <!-- Deduction Details Breakdown -->
+          <div id="drvDedDetailsBox" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-rose-900 uppercase">Deduction Details (Kontya LR madhe kiti deduct zale)</h3>
+              <span id="drvDedDetailsTotal" class="text-xs font-bold text-rose-700">₹0</span>
+            </div>
+            <div id="drvDedDetailsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+          </div>
+
+          <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-900 text-white text-xs">
+                <tr>
+                  <th class="p-3">Date</th>
+                  <th class="p-3">LR No</th>
+                  <th class="p-3">Invoice No</th>
+                  <th class="p-3">Truck</th>
+                  <th class="p-3">Driver</th>
+                  <th class="p-3 text-right">Salary ₹</th>
+                  <th class="p-3 text-right">Advance ₹</th>
+                  <th class="p-3 text-right">Deduction ₹</th>
+                  <th class="p-3 text-right">Net Pay ₹</th>
+                  <th class="p-3 no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody id="driverTable" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Paid Driver Salaries View (Separate option INSIDE Driver Salary tab) -->
+        <div id="drvPaidView" class="hidden space-y-5">
+          <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-end gap-3">
+            <div class="min-w-[220px] flex-1">
+              <label for="paidDriverFilterSelect" class="text-xs font-semibold text-slate-700 block mb-1">Filter Paid Bills by Driver</label>
+              <select id="paidDriverFilterSelect" onchange="renderPaidDriverSalaries()" class="w-full p-2.5 border rounded-lg text-sm font-semibold bg-slate-50">
+                <option value="__ALL__">All Paid Drivers</option>
+              </select>
+            </div>
+            <button type="button" onclick="window.print()" class="px-4 py-2.5 bg-slate-900 text-white rounded-lg text-xs font-bold">Print List</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500 uppercase">Total Paid Bills</p><p id="drv-paid-count" class="text-lg font-bold mt-1">0 Bills</p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500 uppercase">Total Deduction Adjusted</p><p id="drv-paid-ded" class="text-lg font-bold text-rose-600 mt-1">₹0</p></div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-xs font-semibold text-slate-500 uppercase">Total Amount Paid</p><p id="drv-paid-amt" class="text-lg font-bold text-emerald-700 mt-1">₹0</p></div>
+          </div>
+          <div class="print-area bg-white rounded-xl shadow-sm border overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-900 text-white text-xs">
+                <tr>
+                  <th class="p-3">Paid Date</th>
+                  <th class="p-3">Bill No</th>
+                  <th class="p-3">Driver Name</th>
+                  <th class="p-3 text-right">Trips</th>
+                  <th class="p-3 text-right">Total Salary ₹</th>
+                  <th class="p-3 text-right">Advance ₹</th>
+                  <th class="p-3 text-right">Deduction ₹</th>
+                  <th class="p-3 text-right">Paid Amount ₹</th>
+                  <th class="p-3 no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody id="paidDriverTable" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
       </section>
+
       <section id="tab-diesel" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Diesel Expenses</h2>
         <form id="dieselForm" class="no-print bg-white p-5 rounded-xl shadow-sm border grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
@@ -473,6 +593,73 @@
     </div>
   </div>
 
+  <!-- Driver Salary PDF / Print Modal -->
+  <div id="driverSalaryModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto" onclick="closeDriverSalaryModal()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-auto overflow-hidden" onclick="event.stopPropagation()">
+      <div class="drv-modal-hide-print no-print bg-slate-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-base">Driver Salary Payment Slip</h3>
+          <p class="text-[11px] text-slate-300">PDF save kinva direct print kara.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="printDriverSalarySheet()" class="px-3.5 py-1.5 bg-amber-500 text-slate-900 rounded-lg text-xs font-bold">Print / Save PDF</button>
+          <button type="button" onclick="closeDriverSalaryModal()" class="px-3.5 py-1.5 bg-slate-700 text-white rounded-lg text-xs font-bold">Close ✕</button>
+        </div>
+      </div>
+      <div id="driverSalarySheet" class="p-6 bg-white text-black text-[11px] space-y-4">
+        <div class="flex justify-between items-start border-b-2 border-black pb-2">
+          <div>
+            <h1 class="text-[20px] font-bold">SAMARTHA ENTERPRISES</h1>
+            <p class="text-[9.5px]">Mantarwadi Katraj Bypass Road, Handewadi, Pune - 412308 | Prop: Akash Garud</p>
+          </div>
+          <div class="text-right">
+            <h2 class="text-[14px] font-bold">DRIVER SALARY BILL</h2>
+            <p>Bill No: <b id="dsBillNo">-</b> | Date: <b id="dsBillDate">-</b></p>
+            <p>Status: <b id="dsStatus">PENDING</b></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 border border-black text-[10.5px] p-2 bg-gray-50">
+          <div><b>Driver Name:</b> <span id="dsDriverName">-</span></div>
+          <div class="text-right"><b>Total Trips:</b> <span id="dsTripCount">0</span></div>
+        </div>
+        <table class="w-full border-collapse border border-black text-[10px]">
+          <thead>
+            <tr class="bg-gray-100 font-bold">
+              <th class="border border-black p-1.5 text-left">Date</th>
+              <th class="border border-black p-1.5 text-left">LR No</th>
+              <th class="border border-black p-1.5 text-left">Invoice No</th>
+              <th class="border border-black p-1.5 text-left">Truck</th>
+              <th class="border border-black p-1.5 text-left">Route</th>
+              <th class="border border-black p-1.5 text-right">Salary (₹)</th>
+              <th class="border border-black p-1.5 text-right">Advance (₹)</th>
+              <th class="border border-black p-1.5 text-right">Deduction (₹)</th>
+              <th class="border border-black p-1.5 text-right">Net Pay (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="dsRows"></tbody>
+        </table>
+        <div id="dsDedSection" class="hidden border border-black p-2 bg-gray-50 text-[10px]">
+          <p class="font-bold mb-1">Deduction Details (LR-wise):</p>
+          <p id="dsDedText"></p>
+        </div>
+        <div class="flex justify-end">
+          <table class="w-72 border-collapse border border-black text-[10.5px]">
+            <tbody>
+              <tr><td class="border border-black p-1.5">Total Salary</td><td id="dsTotSal" class="border border-black p-1.5 text-right">₹0.00</td></tr>
+              <tr><td class="border border-black p-1.5">Less: Advance</td><td id="dsTotAdv" class="border border-black p-1.5 text-right">₹0.00</td></tr>
+              <tr><td class="border border-black p-1.5">Less: Deduction</td><td id="dsTotDed" class="border border-black p-1.5 text-right">₹0.00</td></tr>
+              <tr class="bg-gray-100 font-bold"><td class="border border-black p-1.5">Total Pay Amount</td><td id="dsTotNet" class="border border-black p-1.5 text-right">₹0.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pt-8 flex justify-between text-[10px]">
+          <div>Driver Signature: ______________________</div>
+          <div>For Samartha Enterprises: ______________________</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase Sync (Safe Sanitization + Write Queue) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -507,6 +694,7 @@
         maint: cleanArr(d.maint),
         finalizedBills: cleanArr(d.finalizedBills),
         finalizedHireBills: cleanArr(d.finalizedHireBills),
+        paidDriverSalaries: cleanArr(d.paidDriverSalaries),
         updatedAt: d.updatedAt || 0
       };
     }
@@ -652,7 +840,6 @@
       };
       setOpts('consignorList', store.consignor); setOpts('consigneeList', store.consignee); setOpts('hireOwnerList', store.hireOwner);
       setOpts('fromLocationsList', store.from, BASE_LOCATIONS); setOpts('toLocationsList', store.to, BASE_LOCATIONS);
-      // Populate globalTruckList with all unique truck numbers (supports last 4 digits search across app)
       const truckSet = new Set();
       [...(window.db?.lrs || []), ...(window.db?.diesel || []), ...(window.db?.maint || [])].forEach(r => {
         const t = String(r?.truck || '').trim().toUpperCase().replace(/\s+/g, ' ');
@@ -934,6 +1121,7 @@
       if (id === 'finalhire') renderFinalHireBills();
       if (id === 'owntruck') renderOwnTruckReport();
       if (id === 'commission') renderHirePaymentReport();
+      if (id === 'drivers') { renderDriverSalarySection(); renderPaidDriverSalaries(); }
     }
 
     function toggleHired() {
@@ -1028,6 +1216,7 @@
         billNo: lrBillNo.value.trim(), billDate: lrBillDate.value, billStatus: lrBillStatus.value || 'Pending',
         isFinalized: Boolean(prev?.isFinalized), finalizedBillId: prev?.finalizedBillId ?? null,
         hirePaid: Boolean(prev?.hirePaid), ownSettled: Boolean(prev?.ownSettled),
+        drvSalPaid: Boolean(prev?.drvSalPaid), drvSalBillId: prev?.drvSalBillId ?? null,
         driver: lrDriver.value.trim(), drvSal: +lrDrvSal.value || 0, drvAdv: +lrDrvAdv.value || 0,
         drvDed: +lrDrvDed.value || 0, drvNet: +lrDrvNet.value || 0, hasPhoto
       };
@@ -1060,6 +1249,309 @@
       saveDB();
     }
 
+    // ============ DRIVER SALARY & PAID BILLS LOGIC ============
+    function getPaidDriverBills() {
+      if (!window.db) window.db = { lrs: [], diesel: [], maint: [], finalizedBills: [], finalizedHireBills: [], paidDriverSalaries: [] };
+      if (!Array.isArray(window.db.paidDriverSalaries)) window.db.paidDriverSalaries = [];
+      return window.db.paidDriverSalaries;
+    }
+    function getPaidDriverLrIdSet() {
+      const s = new Set();
+      getPaidDriverBills().forEach(b => (b.lrIds || []).forEach(id => s.add(id)));
+      return s;
+    }
+    function getPendingDriverLRs() {
+      const paidSet = getPaidDriverLrIdSet();
+      return getFilteredList('lrs').filter(x => x.type === 'own' && !(Boolean(x.drvSalPaid) || paidSet.has(x.id)));
+    }
+    function switchDriverSubTab(mode) {
+      const isPaid = mode === 'paid';
+      document.getElementById('drvPendingView')?.classList.toggle('hidden', isPaid);
+      document.getElementById('drvPaidView')?.classList.toggle('hidden', !isPaid);
+      document.getElementById('drvSubTabPending')?.classList.toggle('active', !isPaid);
+      document.getElementById('drvSubTabPending')?.classList.toggle('text-slate-700', isPaid);
+      document.getElementById('drvSubTabPaid')?.classList.toggle('active', isPaid);
+      document.getElementById('drvSubTabPaid')?.classList.toggle('text-slate-700', !isPaid);
+      if (isPaid) renderPaidDriverSalaries(); else renderDriverSalarySection();
+    }
+    function onDriverFilterChange() { renderDriverSalarySection(); }
+
+    function renderDriverSalarySection() {
+      const sel = document.getElementById('driverFilterSelect');
+      const tbody = document.getElementById('driverTable');
+      if (!tbody) return;
+      const pending = getPendingDriverLRs();
+      const paidList = getPaidDriverBills().filter(matchesActiveFY);
+      const badge = document.getElementById('drvPaidCountBadge');
+      if (badge) badge.innerText = String(paidList.length);
+
+      if (sel) {
+        const prev = sel.value || '__ALL__';
+        const names = Array.from(new Set(pending.map(x => String(x.driver || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+        sel.innerHTML = '<option value="__ALL__">All Drivers (Pending)</option>' + names.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+        if (prev === '__ALL__' || names.some(n => n.toLowerCase() === prev.toLowerCase())) {
+          const matched = names.find(n => n.toLowerCase() === prev.toLowerCase());
+          sel.value = prev === '__ALL__' ? '__ALL__' : matched;
+        }
+      }
+
+      const activeDrv = sel?.value || '__ALL__';
+      const rows = activeDrv === '__ALL__'
+        ? pending
+        : pending.filter(x => String(x.driver || '').trim().toLowerCase() === activeDrv.toLowerCase());
+
+      const totSal = rows.reduce((a, b) => a + (+b.drvSal || 0), 0);
+      const totAdv = rows.reduce((a, b) => a + (+b.drvAdv || 0), 0);
+      const totDed = rows.reduce((a, b) => a + (+b.drvDed || 0), 0);
+      const totNet = rows.reduce((a, b) => a + ((+b.drvNet || 0) !== 0 || ((+b.drvSal || 0) === 0 && (+b.drvAdv || 0) === 0 && (+b.drvDed || 0) === 0) ? (+b.drvNet || 0) : ((+b.drvSal || 0) - (+b.drvAdv || 0) - (+b.drvDed || 0))), 0);
+
+      document.getElementById('drv-stat-salary').innerText = '₹' + Math.round(totSal).toLocaleString('en-IN');
+      document.getElementById('drv-stat-trips').innerText = `${rows.length} Trips`;
+      document.getElementById('drv-stat-adv').innerText = '₹' + Math.round(totAdv).toLocaleString('en-IN');
+      document.getElementById('drv-stat-ded').innerText = '₹' + Math.round(totDed).toLocaleString('en-IN');
+      document.getElementById('drv-stat-net').innerText = '₹' + Math.round(totNet).toLocaleString('en-IN');
+
+      // Deduction details box (showing exact LR where deduction happened)
+      const dedRows = rows.filter(x => (+x.drvDed || 0) > 0);
+      const dedBox = document.getElementById('drvDedDetailsBox');
+      const dedList = document.getElementById('drvDedDetailsList');
+      const dedTotal = document.getElementById('drvDedDetailsTotal');
+      if (dedBox && dedList && dedTotal) {
+        if (dedRows.length) {
+          dedBox.classList.remove('hidden');
+          dedTotal.innerText = 'Total Deducted: ₹' + Math.round(totDed).toLocaleString('en-IN');
+          dedList.innerHTML = dedRows.map(x => {
+            const ref = x.lrNo ? `LR: ${x.lrNo}` : `Inv: ${x.invoiceNo || x.no || '-'}`;
+            return `<div class="bg-white border border-rose-200 rounded-lg p-2.5 flex items-center justify-between gap-2">
+              <div><p class="font-bold text-rose-900">${ref} <span class="text-slate-500 font-normal">(${x.date || '-'})</span></p><p class="text-[11px] text-slate-600">${x.driver || '-'} • ${x.truck || '-'}</p></div>
+              <span class="font-bold text-rose-700">₹${(+x.drvDed || 0).toLocaleString('en-IN')}</span>
+            </div>`;
+          }).join('');
+        } else {
+          dedBox.classList.add('hidden');
+          dedList.innerHTML = '';
+        }
+      }
+
+      tbody.innerHTML = rows.length ? rows.map(x => {
+        const netVal = (+x.drvSal || 0) - (+x.drvAdv || 0) - (+x.drvDed || 0);
+        return `<tr>
+          <td class="p-3">${x.date || '-'}</td>
+          <td class="p-3 font-semibold text-amber-800">${x.lrNo || '-'}</td>
+          <td class="p-3">${x.invoiceNo || x.no || '-'}</td>
+          <td class="p-3">${x.truck || '-'}</td>
+          <td class="p-3 font-semibold">${x.driver || '-'}</td>
+          <td class="p-3 text-right">₹${(+x.drvSal || 0).toLocaleString('en-IN')}</td>
+          <td class="p-3 text-right text-blue-700">₹${(+x.drvAdv || 0).toLocaleString('en-IN')}</td>
+          <td class="p-3 text-right ${(+x.drvDed||0)>0 ? 'text-rose-600 font-bold' : ''}">₹${(+x.drvDed || 0).toLocaleString('en-IN')}</td>
+          <td class="p-3 text-right font-bold text-emerald-700">₹${netVal.toLocaleString('en-IN')}</td>
+          <td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit LR</button></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="10" class="p-6 text-center text-slate-400">No pending driver salary entries.</td></tr>';
+    }
+
+    function clearDriverSalaryBill() {
+      const activeDrv = document.getElementById('driverFilterSelect')?.value || '__ALL__';
+      if (activeDrv === '__ALL__') {
+        return alert('Adhi Driver Name Filter madhun ek driver select kara, mag tya driver che salary bill clear kara.');
+      }
+      const rows = getPendingDriverLRs().filter(x => String(x.driver || '').trim().toLowerCase() === activeDrv.toLowerCase());
+      if (!rows.length) return alert('Ya driver che konte hi pending salary entry nahi.');
+
+      const totSal = rows.reduce((a, b) => a + (+b.drvSal || 0), 0);
+      const totAdv = rows.reduce((a, b) => a + (+b.drvAdv || 0), 0);
+      const totDed = rows.reduce((a, b) => a + (+b.drvDed || 0), 0);
+      const totNet = totSal - totAdv - totDed;
+
+      if (!confirm(`${activeDrv} che ${rows.length} trips che salary bill (Net Pay: ₹${Math.round(totNet).toLocaleString('en-IN')}) CLEAR karun Paid Driver Salaries madhe move karayche ka?`)) return;
+
+      const list = getPaidDriverBills();
+      let maxSeq = 0;
+      list.forEach(b => {
+        const m = String(b.billNo || '').match(/(\d+)$/);
+        if (m) { const num = parseInt(m[1], 10); if (!Number.isNaN(num) && num > maxSeq) maxSeq = num; }
+      });
+      const billNo = 'DS-' + String(maxSeq + 1).padStart(3, '0');
+      const paidDate = new Date().toISOString().slice(0, 10);
+
+      const snap = {
+        id: Date.now(),
+        fy: getFYFromDate(paidDate),
+        billNo,
+        paidDate,
+        driver: activeDrv,
+        tripCount: rows.length,
+        totalSalary: totSal,
+        totalAdvance: totAdv,
+        totalDeduction: totDed,
+        totalPaid: totNet,
+        lrIds: rows.map(x => x.id),
+        lrSnapshots: rows.map(x => ({
+          id: x.id, date: x.date || '-', lrNo: x.lrNo || '-', invoiceNo: x.invoiceNo || x.no || '-',
+          truck: x.truck || '-', route: x.route || '-',
+          drvSal: +x.drvSal || 0, drvAdv: +x.drvAdv || 0, drvDed: +x.drvDed || 0,
+          drvNet: (+x.drvSal || 0) - (+x.drvAdv || 0) - (+x.drvDed || 0)
+        }))
+      };
+
+      list.unshift(snap);
+      const idSet = new Set(snap.lrIds);
+      (window.db.lrs || []).forEach(x => {
+        if (idSet.has(x.id)) {
+          x.drvSalPaid = true;
+          x.drvSalBillId = snap.id;
+        }
+      });
+      saveDB();
+      document.getElementById('driverFilterSelect').value = '__ALL__';
+      switchDriverSubTab('paid');
+      openDriverSalaryModalWithSnap(snap, 'PAID');
+    }
+
+    function renderPaidDriverSalaries() {
+      const tbody = document.getElementById('paidDriverTable');
+      const sel = document.getElementById('paidDriverFilterSelect');
+      if (!tbody) return;
+      const list = getPaidDriverBills().filter(matchesActiveFY);
+      const badge = document.getElementById('drvPaidCountBadge');
+      if (badge) badge.innerText = String(list.length);
+
+      if (sel) {
+        const prev = sel.value || '__ALL__';
+        const names = Array.from(new Set(list.map(b => String(b.driver || '').trim()).filter(Boolean))).sort();
+        sel.innerHTML = '<option value="__ALL__">All Paid Drivers</option>' + names.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+        if (prev === '__ALL__' || names.some(n => n.toLowerCase() === prev.toLowerCase())) sel.value = prev;
+      }
+
+      const f = sel?.value || '__ALL__';
+      const rows = f === '__ALL__' ? list : list.filter(b => String(b.driver || '').toLowerCase() === f.toLowerCase());
+      const totDed = rows.reduce((a, b) => a + (+b.totalDeduction || 0), 0);
+      const totPaid = rows.reduce((a, b) => a + (+b.totalPaid || 0), 0);
+
+      document.getElementById('drv-paid-count').innerText = `${rows.length} Bills`;
+      document.getElementById('drv-paid-ded').innerText = '₹' + Math.round(totDed).toLocaleString('en-IN');
+      document.getElementById('drv-paid-amt').innerText = '₹' + Math.round(totPaid).toLocaleString('en-IN');
+
+      tbody.innerHTML = rows.length ? rows.map(b => `<tr>
+        <td class="p-3">${b.paidDate || '-'}</td>
+        <td class="p-3 font-bold">${b.billNo || '-'}</td>
+        <td class="p-3 font-semibold">${b.driver || '-'}</td>
+        <td class="p-3 text-right">${b.tripCount || 0}</td>
+        <td class="p-3 text-right">₹${Math.round(+b.totalSalary || 0).toLocaleString('en-IN')}</td>
+        <td class="p-3 text-right text-blue-700">₹${Math.round(+b.totalAdvance || 0).toLocaleString('en-IN')}</td>
+        <td class="p-3 text-right text-rose-600">₹${Math.round(+b.totalDeduction || 0).toLocaleString('en-IN')}</td>
+        <td class="p-3 text-right font-bold text-emerald-700">₹${Math.round(+b.totalPaid || 0).toLocaleString('en-IN')}</td>
+        <td class="p-3 no-print space-x-2">
+          <button type="button" onclick="viewPaidDriverBill(${b.id})" class="text-blue-600 text-xs font-bold hover:underline">PDF / Print</button>
+          <button type="button" onclick="deletePaidDriverBill(${b.id})" class="text-rose-600 text-xs font-bold hover:underline">Delete</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="9" class="p-6 text-center text-slate-400">No paid driver salary bills yet.</td></tr>';
+    }
+
+    function deletePaidDriverBill(id) {
+      if (!confirm('He Paid Salary Bill delete kelyavar tya driver che LRs parat Pending Driver Salary madhe yetil. Pudhe jayche ka?')) return;
+      const cur = getPaidDriverBills();
+      const target = cur.find(b => b.id === id);
+      const rem = cur.filter(b => b.id !== id);
+      window.db.paidDriverSalaries = rem;
+      if (target?.lrIds) {
+        const still = new Set();
+        rem.forEach(b => (b.lrIds || []).forEach(x => still.add(x)));
+        target.lrIds.forEach(lrId => {
+          if (!still.has(lrId)) {
+            const idx = (window.db.lrs || []).findIndex(x => x.id === lrId);
+            if (idx !== -1) {
+              window.db.lrs[idx].drvSalPaid = false;
+              window.db.lrs[idx].drvSalBillId = null;
+            }
+          }
+        });
+      }
+      saveDB();
+    }
+
+    function openDriverSalaryModalWithSnap(snap, statusLabel = 'PENDING') {
+      const fmt2 = v => (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('dsBillNo').innerText = snap.billNo || 'DRAFT';
+      document.getElementById('dsBillDate').innerText = snap.paidDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('dsStatus').innerText = statusLabel;
+      document.getElementById('dsDriverName').innerText = snap.driver || 'All Drivers';
+      document.getElementById('dsTripCount').innerText = String(snap.tripCount || (snap.lrSnapshots || []).length);
+      const rows = snap.lrSnapshots || [];
+      document.getElementById('dsRows').innerHTML = rows.map(r => `<tr>
+        <td class="border border-black p-1.5">${r.date || '-'}</td>
+        <td class="border border-black p-1.5">${r.lrNo || '-'}</td>
+        <td class="border border-black p-1.5">${r.invoiceNo || '-'}</td>
+        <td class="border border-black p-1.5">${r.truck || '-'}</td>
+        <td class="border border-black p-1.5">${r.route || '-'}</td>
+        <td class="border border-black p-1.5 text-right">${fmt2(r.drvSal)}</td>
+        <td class="border border-black p-1.5 text-right">${fmt2(r.drvAdv)}</td>
+        <td class="border border-black p-1.5 text-right">${fmt2(r.drvDed)}</td>
+        <td class="border border-black p-1.5 text-right font-bold">${fmt2(r.drvNet)}</td>
+      </tr>`).join('');
+      const dedRows = rows.filter(r => (+r.drvDed || 0) > 0);
+      const dedSec = document.getElementById('dsDedSection');
+      if (dedRows.length) {
+        dedSec.classList.remove('hidden');
+        document.getElementById('dsDedText').innerText = dedRows.map(r => `${r.lrNo !== '-' ? 'LR ' + r.lrNo : 'Inv ' + r.invoiceNo} (${r.date}): ₹${fmt2(r.drvDed)}`).join('  |  ');
+      } else {
+        dedSec.classList.add('hidden');
+      }
+      document.getElementById('dsTotSal').innerText = '₹' + fmt2(snap.totalSalary);
+      document.getElementById('dsTotAdv').innerText = '₹' + fmt2(snap.totalAdvance);
+      document.getElementById('dsTotDed').innerText = '₹' + fmt2(snap.totalDeduction);
+      document.getElementById('dsTotNet').innerText = '₹' + fmt2(snap.totalPaid);
+      document.getElementById('driverSalaryModal').classList.remove('hidden');
+    }
+
+    function openDriverSalaryModalForCurrent() {
+      const activeDrv = document.getElementById('driverFilterSelect')?.value || '__ALL__';
+      const pending = getPendingDriverLRs();
+      const rows = activeDrv === '__ALL__' ? pending : pending.filter(x => String(x.driver || '').trim().toLowerCase() === activeDrv.toLowerCase());
+      if (!rows.length) return alert('Print karnyasathi kahi pending driver entries nahi.');
+      const totSal = rows.reduce((a, b) => a + (+b.drvSal || 0), 0);
+      const totAdv = rows.reduce((a, b) => a + (+b.drvAdv || 0), 0);
+      const totDed = rows.reduce((a, b) => a + (+b.drvDed || 0), 0);
+      openDriverSalaryModalWithSnap({
+        billNo: 'DRAFT', paidDate: new Date().toISOString().slice(0, 10),
+        driver: activeDrv === '__ALL__' ? 'All Drivers' : activeDrv,
+        tripCount: rows.length, totalSalary: totSal, totalAdvance: totAdv, totalDeduction: totDed, totalPaid: totSal - totAdv - totDed,
+        lrSnapshots: rows.map(x => ({ date: x.date || '-', lrNo: x.lrNo || '-', invoiceNo: x.invoiceNo || x.no || '-', truck: x.truck || '-', route: x.route || '-', drvSal: +x.drvSal || 0, drvAdv: +x.drvAdv || 0, drvDed: +x.drvDed || 0, drvNet: (+x.drvSal || 0) - (+x.drvAdv || 0) - (+x.drvDed || 0) }))
+      }, 'PENDING');
+    }
+
+    function viewPaidDriverBill(id) {
+      const b = getPaidDriverBills().find(x => x.id === id);
+      if (!b) return;
+      openDriverSalaryModalWithSnap(b, 'PAID');
+    }
+
+    function closeDriverSalaryModal() {
+      document.getElementById('driverSalaryModal').classList.add('hidden');
+      document.body.classList.remove('printing-driver-sheet');
+    }
+
+    function printDriverSalarySheet() {
+      document.body.classList.add('printing-driver-sheet');
+      setTimeout(() => {
+        try { window.print(); }
+        finally { setTimeout(() => document.body.classList.remove('printing-driver-sheet'), 600); }
+      }, 120);
+    }
+
+    function exportDriverSalaryCSV() {
+      const activeDrv = document.getElementById('driverFilterSelect')?.value || '__ALL__';
+      const pending = getPendingDriverLRs();
+      const rows = activeDrv === '__ALL__' ? pending : pending.filter(x => String(x.driver || '').trim().toLowerCase() === activeDrv.toLowerCase());
+      let csv = 'Date,LR No,Invoice No,Truck,Driver,Salary,Advance,Deduction,Net Pay\n';
+      rows.forEach(x => {
+        const net = (+x.drvSal || 0) - (+x.drvAdv || 0) - (+x.drvDed || 0);
+        csv += `${x.date||''},${x.lrNo||''},${x.invoiceNo||x.no||''},${x.truck||''},"${(x.driver||'').replace(/"/g,'""')}",${x.drvSal||0},${x.drvAdv||0},${x.drvDed||0},${net}\n`;
+      });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Driver_Salary_Pending.csv'; a.click();
+    }
+    // ============ END DRIVER SALARY LOGIC ============
+
     window.renderAll = function() {
       updateFYBadge(); backfillSuggestionsFromDB();
       const lrs = getFilteredList('lrs'), diesel = getFilteredList('diesel'), maint = getFilteredList('maint');
@@ -1076,12 +1568,12 @@
       document.getElementById('stat-profit').innerText = '₹' + (income - totalExp).toLocaleString('en-IN');
 
       lrTable.innerHTML = lrs.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3 font-bold text-amber-800">${x.lrNo || '-'}</td><td class="p-3 font-semibold">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.party}</td><td class="p-3">${x.consignor || '-'}</td><td class="p-3">${x.consignee || '-'}</td><td class="p-3">${x.from || '-'}</td><td class="p-3">${x.to || '-'}</td><td class="p-3">${x.weight}</td><td class="p-3 font-bold owner-only">₹${x.total}</td><td class="p-3 no-print">${x.hasPhoto ? `<button onclick="viewScanCopy(${x.id})" class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-semibold">View</button>` : '-'}</td><td class="p-3 owner-only"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs">${x.isFinalized ? 'Finalized' : x.billStatus}</span></td><td class="p-3 no-print space-x-2"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button><button onclick="delItem('lrs',${x.id})" class="owner-only text-rose-600 text-xs font-bold hover:underline">Delete</button></td></tr>`).join('') || '<tr><td colspan="14" class="p-6 text-center text-slate-400">No LR entries found.</td></tr>';
-      driverTable.innerHTML = lrs.filter(x => x.type === 'own').map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.invoiceNo || x.no || '-'}</td><td class="p-3">${x.driver || '-'}</td><td class="p-3">₹${x.drvSal}</td><td class="p-3">₹${x.drvAdv}</td><td class="p-3">₹${x.drvDed}</td><td class="p-3 font-bold">₹${x.drvNet}</td><td class="p-3 no-print"><button onclick="editLR(${x.id})" class="text-blue-600 text-xs font-bold hover:underline">Edit LR</button></td></tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">No driver entries.</td></tr>';
       dieselTable.innerHTML = diesel.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.litre} L</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3 no-print"><button onclick="delItem('diesel',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400">No diesel entries.</td></tr>';
       maintTable.innerHTML = maint.map(x => `<tr><td class="p-3">${x.date}</td><td class="p-3">${x.truck}</td><td class="p-3">${x.desc}</td><td class="p-3 font-bold">₹${x.amt}</td><td class="p-3 no-print"><button onclick="delItem('maint',${x.id})" class="text-rose-600 text-xs font-bold">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400">No expense entries.</td></tr>';
 
       updateCharts(income, totalExp, dExp, drvExp, mExp);
       renderCompanyBilling(); renderFinalizedBills(); renderHirePaymentReport(); renderFinalHireBills(); renderOwnTruckReport();
+      renderDriverSalarySection(); renderPaidDriverSalaries();
     };
 
     function updateCharts(inc=0, exp=0, d=0, drv=0, m=0) {
@@ -1095,8 +1587,8 @@
     }
 
     function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], { type: 'application/json' })); a.download = 'Samartha_Transport_Full_Backup.json'; a.click(); }
-    function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
-    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [], updatedAt: Date.now() }; saveDB(); }; r.readAsText(f); }
+    function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [], paidDriverSalaries: window.db.paidDriverSalaries || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
+    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [], paidDriverSalaries: p.paidDriverSalaries || [], updatedAt: Date.now() }; saveDB(); }; r.readAsText(f); }
     function exportCSV() { let csv = 'FY,Date,LR No,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.lrNo||''},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
 
     // Role Gate
@@ -1183,7 +1675,7 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Company_Bill.csv'; a.click();
     }
 
-    // Hire Payment Report + Final Hire Bills (Hide billed from report, move to Final Hire Bills)
+    // Hire Payment Report + Final Hire Bills
     let selectedHireIds = new Set();
     function getFinalizedHireLrIdSet() {
       const s = new Set();
@@ -1350,7 +1842,7 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Final_Hire_Bills.csv'; a.click();
     }
 
-    // Own Truck Report (With Gadi No. Filter & Select All)
+    // Own Truck Report
     let selectedOwnKeys = new Set();
     function getAllOwnTruckRowsUnfiltered() {
       const out = [];

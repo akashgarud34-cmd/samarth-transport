@@ -640,6 +640,15 @@
                   <option value="Bill / Credit">Bill / Credit</option>
                 </select>
               </div>
+              <div>
+                <label class="text-xs font-semibold">Account Routing</label>
+                <select id="ptRoute" class="w-full mt-1 p-2 border rounded-lg text-sm bg-white font-semibold">
+                  <option value="ledger">Party / Vendor Ledger Only</option>
+                  <option value="driver_adv">Driver Advance (Sync Latest LR)</option>
+                  <option value="hire_adv">Hire Owner Payment (Sync LR)</option>
+                  <option value="maint">Truck Expense / Maintenance</option>
+                </select>
+              </div>
               <div class="sm:col-span-2">
                 <label class="text-xs font-semibold">Note / Description</label>
                 <input type="text" id="ptNote" placeholder="e.g. 2 Tyre Bill, Diesel Advance, Salary Paid, Repair..." class="w-full mt-1 p-2 border rounded-lg text-sm">
@@ -1794,7 +1803,8 @@
       const note = (document.getElementById('ptNote')?.value || '').trim();
       if (!partyName || amt <= 0) return alert('Party / Vendor naav ani amount taka.');
 
-      const party = ensurePartyExists(partyName, 'Other Vendor');
+      const route = document.getElementById('ptRoute')?.value || 'ledger';
+      const party = ensurePartyExists(partyName, route === 'driver_adv' ? 'Driver' : route === 'hire_adv' ? 'Hire Owner' : route === 'maint' ? 'Garage / Mechanic' : 'Other Vendor');
       getPartyTxns().unshift({
         id: Date.now(),
         fy: getFYFromDate(date),
@@ -1805,8 +1815,31 @@
         amt,
         truck,
         mode,
-        note
+        note: route !== 'ledger' ? `[${route}] ${note}`.trim() : note
       });
+      if (route === 'driver_adv' && kind === 'debit') {
+        const targetLr = (window.db.lrs || []).find(x => x.type === 'own' && String(x.driver || '').trim().toLowerCase() === party.name.toLowerCase() && !x.drvSalPaid);
+        if (targetLr) {
+          targetLr.drvAdv = (+targetLr.drvAdv || 0) + amt;
+          targetLr.drvNet = (+targetLr.drvSal || 0) - (+targetLr.drvAdv || 0) - (+targetLr.drvDed || 0);
+        }
+      } else if (route === 'hire_adv' && kind === 'debit') {
+        const targetLr = (window.db.lrs || []).find(x => x.type === 'hired' && String(x.hireOwner || '').trim().toLowerCase() === party.name.toLowerCase() && !x.hireBilled);
+        if (targetLr) {
+          targetLr.hireAdv = (+targetLr.hireAdv || 0) + amt;
+          targetLr.hireAdvDate = date;
+        }
+      } else if (route === 'maint') {
+        window.db.maint.unshift({
+          id: Date.now() + 1,
+          fy: getFYFromDate(date),
+          date,
+          truck: truck || 'GENERAL',
+          desc: `${party.name}${note ? ' - ' + note : ''}`,
+          amt,
+          settled: false
+        });
+      }
       e.target.reset();
       document.getElementById('ptDate').value = new Date().toISOString().slice(0, 10);
       saveDB();
@@ -1895,7 +1928,7 @@
 
       sumBody.innerHTML = sumRows.length ? sumRows.map(p => {
         const bal = p.opening + p.credit - p.debit;
-        const safeName = p.name.replace(/'/g, "\'");
+        const safeName = String(p.name || '').replace(/\/g, '\\').replace(/'/g, "\'");
         return `<tr>
           <td class="p-3 font-bold">${p.name}</td>
           <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs font-semibold">${p.type}</span></td>
@@ -1931,13 +1964,11 @@
 
     function exportPartyLedgerCSV() {
       const txns = getPartyTxns().filter(matchesActiveFY);
-      let csv = 'Date,Party/Vendor,Category,Truck,Mode,Note,Bill/Payable (Credit),Paid (Debit)
-';
+      let csv = 'Date,Party/Vendor,Category,Truck,Mode,Note,Bill/Payable (Credit),Paid (Debit)\n';
       txns.forEach(t => {
         const cr = t.kind === 'credit' ? (+t.amt || 0) : 0;
         const dr = t.kind !== 'credit' ? (+t.amt || 0) : 0;
-        csv += `${t.date || ''},"${(t.partyName || '').replace(/"/g, '""')}","${t.partyType || ''}",${t.truck || ''},${t.mode || ''},"${(t.note || '').replace(/"/g, '""')}",${cr},${dr}
-`;
+        csv += `${t.date || ''},"${(t.partyName || '').replace(/"/g, '""')}","${t.partyType || ''}",${t.truck || ''},${t.mode || ''},"${(t.note || '').replace(/"/g, '""')}",${cr},${dr}\n`;
       });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -1967,7 +1998,7 @@
 
       updateCharts(income, totalExp, dExp, drvExp, mExp);
       renderCompanyBilling(); renderFinalizedBills(); renderHirePaymentReport(); renderFinalHireBills(); renderOwnTruckReport();
-      renderDriverSalarySection(); renderPaidDriverSalaries();
+      renderDriverSalarySection(); renderPaidDriverSalaries(); renderPartyLedger();
     };
 
     function updateCharts(inc=0, exp=0, d=0, drv=0, m=0) {
@@ -1981,8 +2012,8 @@
     }
 
     function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], { type: 'application/json' })); a.download = 'Samartha_Transport_Full_Backup.json'; a.click(); }
-    function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [], paidDriverSalaries: window.db.paidDriverSalaries || [] }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
-    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [], paidDriverSalaries: p.paidDriverSalaries || [], updatedAt: Date.now() }; saveDB(); }; r.readAsText(f); }
+    function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [], finalizedHireBills: window.db.finalizedHireBills || [], paidDriverSalaries: window.db.paidDriverSalaries || [], parties: window.db.parties || [], partyTxns: (window.db.partyTxns || []).filter(matchesActiveFY) }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
+    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [], paidDriverSalaries: p.paidDriverSalaries || [], parties: p.parties || [], partyTxns: p.partyTxns || [], updatedAt: Date.now() }; saveDB(); }; r.readAsText(f); }
     function exportCSV() { let csv = 'FY,Date,LR No,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.lrNo||''},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
 
     // Role Gate

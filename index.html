@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Samarth Enterprises - Transport Management System</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-dark: #172554;
+      --secondary: #0f766e;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 1.2rem; font-weight: 700; }
+    header p { font-size: 0.78rem; opacity: 0.9; }
+    .mode-switch {
+      display: flex;
+      background: rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: #fff; color: var(--primary); }
+    .container { max-width: 1100px; margin: 16px auto; padding: 0 12px; }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--primary-dark); border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 0.8rem; font-weight: 600; color: #334155; }
+    input, select, textarea {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
+    .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .btn {
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--secondary); color: #fff; }
+    .btn-warning { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-light { background: #e2e8f0; color: var(--text); }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 650px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; color: #334155; font-weight: 700; }
+    tr:nth-child(even) { background: #f8fafc; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-adv { background: #fef3c7; color: #92400e; }
+    .badge-pay { background: #dcfce7; color: #166534; }
+    .badge-own { background: #dbeafe; color: #1e40af; }
+    .badge-hire { background: #f3e8ff; color: #6b21a8; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-box .label { font-size: 0.78rem; color: var(--muted); }
+    .stat-box .val { font-size: 1.25rem; font-weight: 700; color: var(--text); margin-top: 4px; }
+    .hidden { display: none !important; }
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 10px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      z-index: 999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    @media print {
+      header, .nav-tabs, .actions, .filter-bar, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Samarth Enterprises</h1>
+    <p>Transport Management System &bull; Handewadi, Pune</p>
+  </div>
+  <div class="mode-switch">
+    <button class="mode-btn active" id="btnEmployeeMode" onclick="setMode('employee')">Employee Mode</button>
+    <button class="mode-btn" id="btnOwnerMode" onclick="setMode('owner')">Owner Mode</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="nav-tabs" id="navTabs">
+    <button class="tab-btn active" data-tab="lr" onclick="openTab('lr')">LR Entry &amp; Edit</button>
+    <button class="tab-btn" data-tab="payment" onclick="openTab('payment')">Payment &amp; Advance</button>
+    <button class="tab-btn owner-only hidden" data-tab="billing" onclick="openTab('billing')">Billing Report</button>
+    <button class="tab-btn owner-only hidden" data-tab="hire" onclick="openTab('hire')">Hired Truck Report</button>
+    <button class="tab-btn owner-only hidden" data-tab="salary" onclick="openTab('salary')">Own Truck &amp; Driver Salary</button>
+  </div>
+
+  <!-- TAB 1: LR ENTRY & EDIT -->
+  <section id="tab-lr" class="tab-section">
+    <div class="card">
+      <h2 id="lrFormTitle">New Lorry Receipt (LR) Entry</h2>
+      <form id="lrForm" onsubmit="saveLR(event)">
+        <input type="hidden" id="lrEditId">
+        <div class="grid">
+          <div class="form-group">
+            <label>LR Number *</label>
+            <input type="text" id="lrNo" required placeholder="e.g. 184">
+          </div>
+          <div class="form-group">
+            <label>Date *</label>
+            <input type="date" id="lrDate" required>
+          </div>
+          <div class="form-group">
+            <label>Vehicle Number *</label>
+            <input type="text" id="lrVehicle" required placeholder="e.g. MH12AB1234">
+          </div>
+          <div class="form-group">
+            <label>Vehicle Type *</label>
+            <select id="lrVehType">
+              <option value="Own">Own Truck</option>
+              <option value="Hire">Hired / Market Truck</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Driver / Owner Name *</label>
+            <input type="text" id="lrDriver" required placeholder="Driver or Hire Owner">
+          </div>
+          <div class="form-group">
+            <label>Client / Company *</label>
+            <input type="text" id="lrClient" required placeholder="e.g. B.G. Shirke, Ultratech">
+          </div>
+          <div class="form-group">
+            <label>From Location</label>
+            <input type="text" id="lrFrom" placeholder="e.g. Pune / Patas">
+          </div>
+          <div class="form-group">
+            <label>To Location / Site</label>
+            <input type="text" id="lrTo" placeholder="e.g. Mumbai / Bhandarli">
+          </div>
+          <div class="form-group">
+            <label>Material</label>
+            <input type="text" id="lrMaterial" placeholder="Steel, Cement, Fly Ash Blocks">
+          </div>
+          <div class="form-group">
+            <label>Weight (MT)</label>
+            <input type="number" step="0.01" id="lrWeight" placeholder="e.g. 30">
+          </div>
+          <div class="form-group">
+            <label>Client Freight (&#8377;)</label>
+            <input type="number" step="0.01" id="lrFreight" value="0">
+          </div>
+          <div class="form-group">
+            <label>Hire / Trip Amount (&#8377;)</label>
+            <input type="number" step="0.01" id="lrHireAmt" value="0">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="lrSubmitBtn">Save LR Entry</button>
+          <button type="button" class="btn btn-light" onclick="resetLRForm()">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>LR Register</h2>
+      <div class="filter-bar">
+        <div class="form-group">
+          <label>Search LR / Vehicle / Client</label>
+          <input type="text" id="lrSearch" oninput="renderLRs()" placeholder="Type to search...">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>LR No</th>
+              <th>Date</th>
+              <th>Vehicle</th>
+              <th>Type</th>
+              <th>Driver/Owner</th>
+              <th>Client</th>
+              <th>Route</th>
+              <th>Weight</th>
+              <th>Freight (&#8377;)</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="lrTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PAYMENT & ADVANCE (EMPLOYEE + OWNER) -->
+  <section id="tab-payment" class="tab-section hidden">
+    <div class="card">
+      <h2 id="payFormTitle">New Payment / Advance Entry</h2>
+      <form id="payForm" onsubmit="savePayment(event)">
+        <input type="hidden" id="payEditId">
+        <div class="grid">
+          <div class="form-group">
+            <label>Entry Type *</label>
+            <select id="payType" required>
+              <option value="Advance">Advance</option>
+              <option value="Payment">Payment</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date *</label>
+            <input type="date" id="payDate" required>
+          </div>
+          <div class="form-group">
+            <label>Paid To (Name) *</label>
+            <input type="text" id="payName" required placeholder="Driver / Hire Owner / Name">
+          </div>
+          <div class="form-group">
+            <label>Vehicle Number</label>
+            <input type="text" id="payVehicle" placeholder="e.g. MH12AB1234">
+          </div>
+          <div class="form-group">
+            <label>Related LR No (Optional)</label>
+            <input type="text" id="payLR" placeholder="e.g. 184">
+          </div>
+          <div class="form-group">
+            <label>Amount (&#8377;) *</label>
+            <input type="number" step="0.01" id="payAmount" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>Mode *</label>
+            <select id="payMode">
+              <option value="Cash">Cash</option>
+              <option value="UPI / PhonePe">UPI / PhonePe</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Diesel / Fuel">Diesel / Fuel</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Remarks / Details</label>
+            <input type="text" id="payNote" placeholder="Trip advance, balance, salary...">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-secondary" id="paySubmitBtn">Save Entry</button>
+          <button type="button" class="btn btn-light" onclick="resetPayForm()">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Payment &amp; Advance Register</h2>
+      <div class="summary-grid">
+        <div class="stat-box" style="border-left-color: #d97706;">
+          <div class="label">Total Advances</div>
+          <div class="val" id="sumAdvance">&#8377;0</div>
+        </div>
+        <div class="stat-box" style="border-left-color: #0f766e;">
+          <div class="label">Total Payments</div>
+          <div class="val" id="sumPayment">&#8377;0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Grand Total Paid</div>
+          <div class="val" id="sumPayTotal">&#8377;0</div>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <div class="form-group">
+          <label>Filter by Type</label>
+          <select id="payFilterType" onchange="renderPayments()">
+            <option value="All">All</option>
+            <option value="Advance">Advance</option>
+            <option value="Payment">Payment</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Search Name / Vehicle / LR</label>
+          <input type="text" id="paySearch" oninput="renderPayments()" placeholder="Search...">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Name</th>
+              <th>Vehicle</th>
+              <th>LR No</th>
+              <th>Amount (&#8377;)</th>
+              <th>Mode</th>
+              <th>Remarks</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="payTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BILLING REPORT (OWNER ONLY) -->
+  <section id="tab-billing" class="tab-section hidden">
+    <div class="card">
+      <h2>Owner Billing Report</h2>
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="label">Total LRs</div>
+          <div class="val" id="billCount">0</div>
+        </div>
+        <div class="stat-box" style="border-left-color: #0f766e;">
+          <div class="label">Total Billing Amount</div>
+          <div class="val" id="billTotal">&#8377;0</div>
+        </div>
+      </div>
+      <div class="actions no-print">
+        <button class="btn btn-primary" onclick="window.print()">Print Report</button>
+        <button class="btn btn-warning" onclick="exportBackup()">Backup Data (JSON)</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Total Trips (LRs)</th>
+              <th>Total Weight (MT)</th>
+              <th>Total Freight (&#8377;)</th>
+            </tr>
+          </thead>
+          <tbody id="billingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: HIRED TRUCK REPORT (OWNER ONLY) -->
+  <section id="tab-hire" class="tab-section hidden">
+    <div class="card">
+      <h2>Hired Truck Payment Report</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>LR No</th>
+              <th>Date</th>
+              <th>Vehicle</th>
+              <th>Owner / Driver</th>
+              <th>Hire Amount (&#8377;)</th>
+              <th>Advance/Paid (&#8377;)</th>
+              <th>Balance (&#8377;)</th>
+            </tr>
+          </thead>
+          <tbody id="hireTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: OWN TRUCK & DRIVER SALARY (OWNER ONLY) -->
+  <section id="tab-salary" class="tab-section hidden">
+    <div class="card">
+      <h2>Own Truck &amp; Driver Salary Summary</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Driver Name</th>
+              <th>Own Trips</th>
+              <th>Total Paid / Advance (&#8377;)</th>
+            </tr>
+          </thead>
+          <tbody id="salaryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentMode = 'employee';
+  let lrs = JSON.parse(localStorage.getItem('se_lrs') || '[]');
+  let payments = JSON.parse(localStorage.getItem('se_payments') || '[]');
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('lrDate').value = today;
+  document.getElementById('payDate').value = today;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2500);
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('btnEmployeeMode').classList.toggle('active', mode === 'employee');
+    document.getElementById('btnOwnerMode').classList.toggle('active', mode === 'owner');
+    document.querySelectorAll('.owner-only').forEach(el => {
+      el.classList.toggle('hidden', mode !== 'owner');
+    });
+    if (mode === 'employee') {
+      const activeTab = document.querySelector('.tab-btn.active');
+      if (activeTab && activeTab.classList.contains('owner-only')) {
+        openTab('lr');
+      }
+    }
+    showToast('Switched to ' + (mode === 'owner' ? 'Owner' : 'Employee') + ' Mode');
+  }
+
+  function openTab(tabName) {
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.remove('hidden');
+    document.querySelector(`.tab-btn[data-tab="${tabName}"]`).classList.add('active');
+    if (tabName === 'billing') renderBilling();
+    if (tabName === 'hire') renderHire();
+    if (tabName === 'salary') renderSalary();
+  }
+
+  // ---- LR FUNCTIONS ----
+  function saveLR(e) {
+    e.preventDefault();
+    const editId = document.getElementById('lrEditId').value;
+    const lrNo = document.getElementById('lrNo').value.trim();
+
+    // Duplicate LR check
+    const dup = lrs.find(item => item.lrNo.toLowerCase() === lrNo.toLowerCase() && item.id !== editId);
+    if (dup) {
+      alert('Duplicate LR Number! LR #' + lrNo + ' already exists.');
+      return;
+    }
+
+    const record = {
+      id: editId || Date.now().toString(),
+      lrNo,
+      date: document.getElementById('lrDate').value,
+      vehicle: document.getElementById('lrVehicle').value.trim().toUpperCase(),
+      vehType: document.getElementById('lrVehType').value,
+      driver: document.getElementById('lrDriver').value.trim(),
+      client: document.getElementById('lrClient').value.trim(),
+      from: document.getElementById('lrFrom').value.trim(),
+      to: document.getElementById('lrTo').value.trim(),
+      material: document.getElementById('lrMaterial').value.trim(),
+      weight: parseFloat(document.getElementById('lrWeight').value) || 0,
+      freight: parseFloat(document.getElementById('lrFreight').value) || 0,
+      hireAmt: parseFloat(document.getElementById('lrHireAmt').value) || 0
+    };
+
+    if (editId) {
+      const idx = lrs.findIndex(x => x.id === editId);
+      if (idx > -1) lrs[idx] = record;
+      showToast('LR #' + lrNo + ' updated');
+    } else {
+      lrs.unshift(record);
+      showToast('LR #' + lrNo + ' saved');
+    }
+    localStorage.setItem('se_lrs', JSON.stringify(lrs));
+    resetLRForm();
+    renderLRs();
+  }
+
+  function editLR(id) {
+    const item = lrs.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('lrEditId').value = item.id;
+    document.getElementById('lrNo').value = item.lrNo;
+    document.getElementById('lrDate').value = item.date;
+    document.getElementById('lrVehicle').value = item.vehicle;
+    document.getElementById('lrVehType').value = item.vehType;
+    document.getElementById('lrDriver').value = item.driver;
+    document.getElementById('lrClient').value = item.client;
+    document.getElementById('lrFrom').value = item.from;
+    document.getElementById('lrTo').value = item.to;
+    document.getElementById('lrMaterial').value = item.material;
+    document.getElementById('lrWeight').value = item.weight;
+    document.getElementById('lrFreight').value = item.freight;
+    document.getElementById('lrHireAmt').value = item.hireAmt;
+    document.getElementById('lrFormTitle').textContent = 'Edit LR #' + item.lrNo;
+    document.getElementById('lrSubmitBtn').textContent = 'Update LR Entry';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteLR(id) {
+    if (!confirm('Delete this LR entry?')) return;
+    lrs = lrs.filter(x => x.id !== id);
+    localStorage.setItem('se_lrs', JSON.stringify(lrs));
+    renderLRs();
+    showToast('LR deleted');
+  }
+
+  function resetLRForm() {
+    document.getElementById('lrForm').reset();
+    document.getElementById('lrEditId').value = '';
+    document.getElementById('lrDate').value = today;
+    document.getElementById('lrFormTitle').textContent = 'New Lorry Receipt (LR) Entry';
+    document.getElementById('lrSubmitBtn').textContent = 'Save LR Entry';
+  }
+
+  function renderLRs() {
+    const q = document.getElementById('lrSearch').value.toLowerCase();
+    const tbody = document.getElementById('lrTableBody');
+    const filtered = lrs.filter(x =>
+      x.lrNo.toLowerCase().includes(q) ||
+      x.vehicle.toLowerCase().includes(q) ||
+      x.client.toLowerCase().includes(q) ||
+      x.driver.toLowerCase().includes(q)
+    );
+    tbody.innerHTML = filtered.map(x => `
+      <tr>
+        <td><strong>${x.lrNo}</strong></td>
+        <td>${x.date}</td>
+        <td>${x.vehicle}</td>
+        <td><span class="badge ${x.vehType === 'Own' ? 'badge-own' : 'badge-hire'}">${x.vehType}</span></td>
+        <td>${x.driver}</td>
+        <td>${x.client}</td>
+        <td>${x.from || '-'} &rarr; ${x.to || '-'}</td>
+        <td>${x.weight} MT</td>
+        <td>&#8377;${x.freight.toLocaleString('en-IN')}</td>
+        <td class="no-print">
+          <button class="btn btn-warning btn-sm" onclick="editLR('${x.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteLR('${x.id}')">Del</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">No LR entries yet.</td></tr>';
+  }
+
+  // ---- PAYMENT & ADVANCE FUNCTIONS ----
+  function savePayment(e) {
+    e.preventDefault();
+    const editId = document.getElementById('payEditId').value;
+    const record = {
+      id: editId || Date.now().toString(),
+      type: document.getElementById('payType').value,
+      date: document.getElementById('payDate').value,
+      name: document.getElementById('payName').value.trim(),
+      vehicle: document.getElementById('payVehicle').value.trim().toUpperCase(),
+      lrNo: document.getElementById('payLR').value.trim(),
+      amount: parseFloat(document.getElementById('payAmount').value) || 0,
+      mode: document.getElementById('payMode').value,
+      note: document.getElementById('payNote').value.trim()
+    };
+    if (editId) {
+      const idx = payments.findIndex(x => x.id === editId);
+      if (idx > -1) payments[idx] = record;
+      showToast('Entry updated');
+    } else {
+      payments.unshift(record);
+      showToast(record.type + ' saved');
+    }
+    localStorage.setItem('se_payments', JSON.stringify(payments));
+    resetPayForm();
+    renderPayments();
+  }
+
+  function editPayment(id) {
+    const item = payments.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('payEditId').value = item.id;
+    document.getElementById('payType').value = item.type;
+    document.getElementById('payDate').value = item.date;
+    document.getElementById('payName').value = item.name;
+    document.getElementById('payVehicle').value = item.vehicle;
+    document.getElementById('payLR').value = item.lrNo;
+    document.getElementById('payAmount').value = item.amount;
+    document.getElementById('payMode').value = item.mode;
+    document.getElementById('payNote').value = item.note;
+    document.getElementById('payFormTitle').textContent = 'Edit ' + item.type + ' Entry';
+    document.getElementById('paySubmitBtn').textContent = 'Update Entry';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deletePayment(id) {
+    if (!confirm('Delete this payment/advance entry?')) return;
+    payments = payments.filter(x => x.id !== id);
+    localStorage.setItem('se_payments', JSON.stringify(payments));
+    renderPayments();
+    showToast('Entry deleted');
+  }
+
+  function resetPayForm() {
+    document.getElementById('payForm').reset();
+    document.getElementById('payEditId').value = '';
+    document.getElementById('payDate').value = today;
+    document.getElementById('payFormTitle').textContent = 'New Payment / Advance Entry';
+    document.getElementById('paySubmitBtn').textContent = 'Save Entry';
+  }
+
+  function renderPayments() {
+    const fType = document.getElementById('payFilterType').value;
+    const q = document.getElementById('paySearch').value.toLowerCase();
+    let totalAdv = 0, totalPay = 0;
+
+    payments.forEach(p => {
+      if (p.type === 'Advance') totalAdv += p.amount;
+      else totalPay += p.amount;
+    });
+    document.getElementById('sumAdvance').innerHTML = '&#8377;' + totalAdv.toLocaleString('en-IN');
+    document.getElementById('sumPayment').innerHTML = '&#8377;' + totalPay.toLocaleString('en-IN');
+    document.getElementById('sumPayTotal').innerHTML = '&#8377;' + (totalAdv + totalPay).toLocaleString('en-IN');
+
+    const filtered = payments.filter(p => {
+      const matchType = fType === 'All' || p.type === fType;
+      const matchQ = p.name.toLowerCase().includes(q) ||
+                     (p.vehicle || '').toLowerCase().includes(q) ||
+                     (p.lrNo || '').toLowerCase().includes(q);
+      return matchType && matchQ;
+    });
+
+    document.getElementById('payTableBody').innerHTML = filtered.map(p => `
+      <tr>
+        <td>${p.date}</td>
+        <td><span class="badge ${p.type === 'Advance' ? 'badge-adv' : 'badge-pay'}">${p.type}</span></td>
+        <td><strong>${p.name}</strong></td>
+        <td>${p.vehicle || '-'}</td>
+        <td>${p.lrNo || '-'}</td>
+        <td><strong>&#8377;${p.amount.toLocaleString('en-IN')}</strong></td>
+        <td>${p.mode}</td>
+        <td>${p.note || '-'}</td>
+        <td class="no-print">
+          <button class="btn btn-warning btn-sm" onclick="editPayment('${p.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deletePayment('${p.id}')">Del</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">No Payment / Advance entries yet.</td></tr>';
+  }
+
+  // ---- OWNER REPORTS ----
+  function renderBilling() {
+    const map = {};
+    let totalFreight = 0;
+    lrs.forEach(x => {
+      if (!map[x.client]) map[x.client] = { trips: 0, weight: 0, freight: 0 };
+      map[x.client].trips += 1;
+      map[x.client].weight += x.weight;
+      map[x.client].freight += x.freight;
+      totalFreight += x.freight;
+    });
+    document.getElementById('billCount').textContent = lrs.length;
+    document.getElementById('billTotal').innerHTML = '&#8377;' + totalFreight.toLocaleString('en-IN');
+    document.getElementById('billingTableBody').innerHTML = Object.keys(map).map(c => `
+      <tr>
+        <td><strong>${c}</strong></td>
+        <td>${map[c].trips}</td>
+        <td>${map[c].weight.toFixed(2)} MT</td>
+        <td>&#8377;${map[c].freight.toLocaleString('en-IN')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="4" style="text-align:center;color:#64748b;">No billing data yet.</td></tr>';
+  }
+
+  function renderHire() {
+    const hires = lrs.filter(x => x.vehType === 'Hire');
+    document.getElementById('hireTableBody').innerHTML = hires.map(h => {
+      const paid = payments
+        .filter(p => (p.lrNo && p.lrNo === h.lrNo) || (!p.lrNo && p.vehicle && p.vehicle === h.vehicle))
+        .reduce((acc, p) => acc + p.amount, 0);
+      const bal = h.hireAmt - paid;
+      return `
+        <tr>
+          <td>${h.lrNo}</td>
+          <td>${h.date}</td>
+          <td>${h.vehicle}</td>
+          <td>${h.driver}</td>
+          <td>&#8377;${h.hireAmt.toLocaleString('en-IN')}</td>
+          <td>&#8377;${paid.toLocaleString('en-IN')}</td>
+          <td><strong>&#8377;${bal.toLocaleString('en-IN')}</strong></td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="7" style="text-align:center;color:#64748b;">No hired truck LRs yet.</td></tr>';
+  }
+
+  function renderSalary() {
+    const map = {};
+    lrs.filter(x => x.vehType === 'Own').forEach(x => {
+      if (!map[x.driver]) map[x.driver] = { trips: 0, paid: 0 };
+      map[x.driver].trips += 1;
+    });
+    payments.forEach(p => {
+      if (!map[p.name]) map[p.name] = { trips: 0, paid: 0 };
+      map[p.name].paid += p.amount;
+    });
+    document.getElementById('salaryTableBody').innerHTML = Object.keys(map).map(d => `
+      <tr>
+        <td><strong>${d}</strong></td>
+        <td>${map[d].trips}</td>
+        <td>&#8377;${map[d].paid.toLocaleString('en-IN')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="3" style="text-align:center;color:#64748b;">No driver records yet.</td></tr>';
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify({ lrs, payments }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'samarth_transport_backup_' + today + '.json';
+    a.click();
+  }
+
+  renderLRs();
+  renderPayments();
+</script>
+</body>
+</html>

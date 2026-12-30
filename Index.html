@@ -638,9 +638,11 @@
                 <label class="text-xs font-semibold">Account Routing</label>
                 <select id="ptRoute" class="w-full mt-1 p-2 border rounded-lg text-sm bg-white font-semibold">
                   <option value="ledger">Party / Vendor Ledger Only</option>
-                  <option value="driver_adv">Driver Advance (Sync Latest LR)</option>
-                  <option value="hire_adv">Hire Owner Payment (Sync LR)</option>
-                  <option value="maint">Truck Expense / Maintenance</option>
+                  <option value="driver_adv">Driver Account (Advance / Sync LR)</option>
+                  <option value="hire_adv">Hire Truck Owner Account (Payment / Sync LR)</option>
+                  <option value="tyre">Tyre Vendor Account (Sync Truck Expenses)</option>
+                  <option value="diesel">Diesel Pump Account (Sync Diesel Expenses)</option>
+                  <option value="maint">Garage / Spare Parts (Sync Truck Expenses)</option>
                 </select>
               </div>
               <div class="sm:col-span-2">
@@ -1791,7 +1793,14 @@
       if (!partyName || amt <= 0) return alert('Party / Vendor naav ani amount taka.');
 
       const route = document.getElementById('ptRoute')?.value || 'ledger';
-      const party = ensurePartyExists(partyName, route === 'driver_adv' ? 'Driver' : route === 'hire_adv' ? 'Hire Owner' : route === 'maint' ? 'Garage / Mechanic' : 'Other Vendor');
+      const typeMap = {
+        driver_adv: 'Driver',
+        hire_adv: 'Hire Owner',
+        tyre: 'Tyre Vendor',
+        diesel: 'Diesel Pump',
+        maint: 'Garage / Mechanic'
+      };
+      const party = ensurePartyExists(partyName, typeMap[route] || 'Other Vendor');
       getPartyTxns().unshift({
         id: Date.now(),
         fy: getFYFromDate(date),
@@ -1802,7 +1811,7 @@
         amt,
         truck,
         mode,
-        note: route !== 'ledger' ? `[${route}] ${note}`.trim() : note
+        note: route !== 'ledger' ? `[${route.toUpperCase()}] ${note}`.trim() : note
       });
       if (route === 'driver_adv' && kind === 'debit') {
         const targetLr = (window.db.lrs || []).find(x => x.type === 'own' && String(x.driver || '').trim().toLowerCase() === party.name.toLowerCase() && !x.drvSalPaid);
@@ -1816,6 +1825,26 @@
           targetLr.hireAdv = (+targetLr.hireAdv || 0) + amt;
           targetLr.hireAdvDate = date;
         }
+      } else if (route === 'tyre') {
+        window.db.maint.unshift({
+          id: Date.now() + 1,
+          fy: getFYFromDate(date),
+          date,
+          truck: truck || 'GENERAL',
+          desc: `Tyre - ${party.name}${note ? ' (' + note + ')' : ''}`,
+          amt,
+          settled: false
+        });
+      } else if (route === 'diesel') {
+        window.db.diesel.unshift({
+          id: Date.now() + 1,
+          fy: getFYFromDate(date),
+          date,
+          truck: truck || 'GENERAL',
+          litre: 0,
+          amt,
+          settled: false
+        });
       } else if (route === 'maint') {
         window.db.maint.unshift({
           id: Date.now() + 1,
@@ -2390,6 +2419,10 @@
 
     function initRoleGate() {
       updateFYBadge();
+      const todayISO = new Date().toISOString().slice(0, 10);
+      if (document.getElementById('ptDate') && !document.getElementById('ptDate').value) {
+        document.getElementById('ptDate').value = todayISO;
+      }
       const savedKey = localStorage.getItem(KEY_STORAGE); if (savedKey && document.getElementById('geminiApiKey')) geminiApiKey.value = savedKey;
       const savedRole = sessionStorage.getItem(ROLE_STORAGE);
       if (savedRole === 'owner' || savedRole === 'employee') applyRole(savedRole);

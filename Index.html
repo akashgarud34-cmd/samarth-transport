@@ -214,7 +214,8 @@
 
   <div class="tabs no-print">
     <button class="tab-btn active" data-tab="lrSection" onclick="showTab('lrSection', this)">LR Entry &amp; Edit</button>
-    <!-- Vendor / Party Account Entry is visible in BOTH Employee and Owner modes -->
+    <!-- Dedicated Payment & Advance Tab (Visible in BOTH Employee & Owner modes) -->
+    <button class="tab-btn" data-tab="paymentAdvanceSection" onclick="showTab('paymentAdvanceSection', this)">Payment &amp; Advance</button>
     <button class="tab-btn" data-tab="vendorSection" onclick="showTab('vendorSection', this)">Vendor / Party Entry</button>
     <button class="tab-btn" data-tab="ledgerSection" onclick="showTab('ledgerSection', this)">Party Account Ledger</button>
     <button class="tab-btn owner-only" data-tab="billingSection" onclick="showTab('billingSection', this)">Company Billing</button>
@@ -291,6 +292,70 @@
             </tr>
           </thead>
           <tbody id="lrTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW: DEDICATED PAYMENT & ADVANCE ENTRY (Visible in BOTH Employee & Owner modes) -->
+  <div id="paymentAdvanceSection" class="section">
+    <div class="card">
+      <h2 id="paFormTitle">Quick Payment &amp; Advance Entry</h2>
+      <form id="paForm" onsubmit="savePaymentAdvance(event)">
+        <div class="grid">
+          <div class="field"><label>Date *</label><input type="date" id="paDate" required /></div>
+          <div class="field">
+            <label>Payment Purpose / Category *</label>
+            <select id="paCategory" required>
+              <option value="Driver Hire">Driver Salary / Advance</option>
+              <option value="Truck Owner / Hire">Hire Truck Payment / Advance</option>
+              <option value="Tyre Vendor">Tyre Vendor Payment</option>
+              <option value="Diesel / Fuel">Diesel / Fuel Advance</option>
+              <option value="Maintenance / Other">On-Account / Other Transport Payment</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Driver / Party / Vendor Name *</label>
+            <input type="text" id="paParty" list="partyList" placeholder="Enter name" required />
+          </div>
+          <div class="field"><label>Vehicle No (optional)</label><input type="text" id="paVehicle" placeholder="MH12XX1234" /></div>
+          <div class="field"><label>LR / Bill Ref No (optional)</label><input type="text" id="paRef" placeholder="LR or Bill No" /></div>
+          <div class="field"><label>Amount (₹) *</label><input type="number" step="0.01" id="paAmount" placeholder="0.00" required /></div>
+          <div class="field">
+            <label>Payment Mode</label>
+            <select id="paMode">
+              <option value="Cash">Cash</option>
+              <option value="UPI / Online">UPI / Online</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Diesel Slip">Diesel Slip</option>
+            </select>
+          </div>
+          <div class="field"><label>Remarks / Notes</label><input type="text" id="paRemarks" placeholder="e.g. Advance for trip / On-account" /></div>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label style="display:flex;align-items:center;gap:6px;color:var(--text);">
+            <input type="checkbox" id="paConfirmCheck" required />
+            <span>Confirm Payment &amp; Advance details before saving</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-accent">Save Payment / Advance</button>
+          <button type="button" class="btn btn-secondary" onclick="resetPAForm()">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Recent Payment &amp; Advance Entries</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>Category</th><th>Party / Driver Name</th>
+              <th>Vehicle</th><th>Ref No</th><th>Amount (₹)</th><th>Remarks</th><th>Added By</th>
+            </tr>
+          </thead>
+          <tbody id="paTableBody"></tbody>
         </table>
       </div>
     </div>
@@ -655,6 +720,44 @@
     document.getElementById('lrDate').valueAsDate = new Date();
   }
 
+  // NEW: Save Quick Payment & Advance Entry (syncs automatically to Vendor list & Party Ledger)
+  function savePaymentAdvance(e) {
+    e.preventDefault();
+    const mode = document.getElementById('paMode').value;
+    const rawRemarks = document.getElementById('paRemarks').value.trim();
+    const combinedRemarks = rawRemarks ? `[${mode}] ${rawRemarks}` : `[${mode}] Payment/Advance`;
+
+    const record = {
+      id: 'VND_' + Date.now(),
+      date: document.getElementById('paDate').value,
+      category: document.getElementById('paCategory').value,
+      party: document.getElementById('paParty').value.trim(),
+      type: 'Payment and Advance',
+      vehicle: document.getElementById('paVehicle').value.trim().toUpperCase(),
+      ref: document.getElementById('paRef').value.trim(),
+      amount: parseFloat(document.getElementById('paAmount').value) || 0,
+      remarks: combinedRemarks,
+      addedBy: currentMode === 'owner' ? 'Owner' : 'Employee'
+    };
+
+    const confirmText = `Confirm Payment & Advance?\nParty: ${record.party}\nCategory: ${record.category}\nAmount: ₹${record.amount.toFixed(2)}\nMode: ${mode}`;
+    if (!confirm(confirmText)) {
+      showAlert('Payment & Advance cancelled.', true);
+      return;
+    }
+
+    vendorList.unshift(record);
+    localStorage.setItem(LS_VENDOR, JSON.stringify(vendorList));
+    showAlert('Payment & Advance saved and added to ' + record.party + ' account!');
+    resetPAForm();
+    renderAll();
+  }
+
+  function resetPAForm() {
+    document.getElementById('paForm').reset();
+    document.getElementById('paDate').valueAsDate = new Date();
+  }
+
   function saveVendorEntry(e) {
     e.preventDefault();
     const editId = document.getElementById('vendorEditId').value;
@@ -757,6 +860,17 @@
         </td>
       </tr>
     `).join('') || '<tr><td colspan="15" style="text-align:center;color:#64748b;">No LR records yet.</td></tr>';
+  }
+
+  function renderPaymentAdvance() {
+    const paList = vendorList.filter(v => v.type === 'Payment and Advance' || v.type === 'Payment / Advance');
+    document.getElementById('paTableBody').innerHTML = paList.map(v => `
+      <tr>
+        <td>${v.date}</td><td>${v.category}</td><td><b>${v.party}</b></td>
+        <td>${v.vehicle || '-'}</td><td>${v.ref || '-'}</td><td><b>₹${v.amount.toFixed(2)}</b></td>
+        <td>${v.remarks || '-'}</td><td>${v.addedBy || 'Employee'}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">No payment or advance entries yet.</td></tr>';
   }
 
   function renderVendor() {
@@ -898,6 +1012,7 @@
 
   function renderAll() {
     renderLR();
+    renderPaymentAdvance();
     renderVendor();
     renderLedger();
     renderBilling();
@@ -908,6 +1023,7 @@
 
   document.getElementById('lrDate').valueAsDate = new Date();
   document.getElementById('vDate').valueAsDate = new Date();
+  document.getElementById('paDate').valueAsDate = new Date();
   renderAll();
 </script>
 </body>

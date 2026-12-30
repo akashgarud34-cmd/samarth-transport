@@ -293,7 +293,7 @@
   <!-- 2. VENDOR / PARTY ACCOUNT ENTRY (Visible in BOTH Employee & Owner modes) -->
   <div id="vendorSection" class="section">
     <div class="card">
-      <h2 id="vendorFormTitle">Vendor / Party Payment &amp; Expense Entry</h2>
+      <h2 id="vendorFormTitle">Vendor / Party Payment and Advance Entry</h2>
       <form id="vendorForm" onsubmit="saveVendorEntry(event)">
         <input type="hidden" id="vendorEditId" />
         <div class="grid">
@@ -316,8 +316,8 @@
           <div class="field">
             <label>Entry Type *</label>
             <select id="vType">
+              <option value="Payment and Advance">Payment and Advance</option>
               <option value="Bill / Payable">Bill / Payable (Jama / Due)</option>
-              <option value="Payment / Advance">Payment / Advance (Paid)</option>
             </select>
           </div>
           <div class="field"><label>Vehicle No (optional)</label><input type="text" id="vVehicle" placeholder="MH12XX1234" /></div>
@@ -334,6 +334,16 @@
 
     <div class="card">
       <h2>All Vendor / Party Entries</h2>
+      <div class="grid no-print" style="margin-bottom:10px;">
+        <div class="field">
+          <label>Filter by Entry Type</label>
+          <select id="vendorTypeFilter" onchange="renderVendor()">
+            <option value="">-- All Types --</option>
+            <option value="Payment and Advance">Payment and Advance</option>
+            <option value="Bill / Payable">Bill / Payable (Jama / Due)</option>
+          </select>
+        </div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -685,6 +695,7 @@
     document.getElementById('vendorFormTitle').textContent = 'Vendor / Party Payment & Expense Entry';
     document.getElementById('vSaveBtn').textContent = 'Save Entry';
     document.getElementById('vDate').valueAsDate = new Date();
+    document.getElementById('vType').value = 'Payment and Advance';
   }
 
   function toggleSalaryPaid(id) {
@@ -731,8 +742,14 @@
     lFilter.innerHTML = '<option value="">-- All Parties --</option>' + parties.map(p => `<option value="${p}">${p}</option>`).join('');
     lFilter.value = prev;
 
+    const tf = document.getElementById('vendorTypeFilter') ? document.getElementById('vendorTypeFilter').value : '';
+    const filteredVendors = vendorList.filter(v => {
+      if (!tf) return true;
+      if (tf === 'Payment and Advance') return v.type === 'Payment and Advance' || v.type === 'Payment / Advance';
+      return v.type === tf;
+    });
     const tbody = document.getElementById('vendorTableBody');
-    tbody.innerHTML = vendorList.map(v => `
+    tbody.innerHTML = filteredVendors.map(v => `
       <tr>
         <td>${v.date}</td><td>${v.category}</td><td><b>${v.party}</b></td><td>${v.type}</td>
         <td>${v.vehicle || '-'}</td><td>${v.ref || '-'}</td><td>${v.amount.toFixed(2)}</td>
@@ -755,6 +772,7 @@
       const key = v.party + '||' + v.category;
       if (!map[key]) map[key] = { party: v.party, category: v.category, payable: 0, paid: 0 };
       if (v.type.includes('Bill')) map[key].payable += v.amount;
+      else if (v.type.includes('Payment') || v.type.includes('Advance')) map[key].paid += v.amount;
       else map[key].paid += v.amount;
     });
 

@@ -266,8 +266,14 @@
           <div class="field"><label>Hire / Party Owner Name</label><input type="text" id="lrOwnerName" placeholder="If Hire Truck" /></div>
           <div class="field"><label>Advance / Diesel (₹)</label><input type="number" step="0.01" id="lrAdvance" value="0" /></div>
         </div>
+        <div class="field" style="margin-top:10px;">
+          <label style="display:flex;align-items:center;gap:6px;color:var(--text);">
+            <input type="checkbox" id="lrConfirmCheck" required />
+            <span>Confirm LR details before saving (Employee / Owner check)</span>
+          </label>
+        </div>
         <div class="btn-row">
-          <button type="submit" class="btn btn-primary" id="lrSaveBtn">Save LR Entry</button>
+          <button type="submit" class="btn btn-primary" id="lrSaveBtn">Confirm &amp; Save LR Entry</button>
           <button type="button" class="btn btn-secondary" onclick="resetLRForm()">Clear Form</button>
         </div>
       </form>
@@ -325,8 +331,14 @@
           <div class="field"><label>Amount (₹) *</label><input type="number" step="0.01" id="vAmount" required /></div>
           <div class="field"><label>Remarks</label><input type="text" id="vRemarks" placeholder="Details..." /></div>
         </div>
+        <div class="field" style="margin-top:10px;">
+          <label style="display:flex;align-items:center;gap:6px;color:var(--text);">
+            <input type="checkbox" id="vConfirmCheck" required />
+            <span>Confirm Payment and Advance / Party entry details</span>
+          </label>
+        </div>
         <div class="btn-row">
-          <button type="submit" class="btn btn-primary" id="vSaveBtn">Save Entry</button>
+          <button type="submit" class="btn btn-primary" id="vSaveBtn">Confirm &amp; Save Entry</button>
           <button type="button" class="btn btn-secondary" onclick="resetVendorForm()">Clear</button>
         </div>
       </form>
@@ -581,12 +593,19 @@
       salaryPaid: existing ? existing.salaryPaid : false
     };
 
+    const actionLabel = editId ? 'update LR #' + lrNo : 'save LR #' + lrNo;
+    const summaryText = `Confirm ${actionLabel}?\nDate: ${record.date} | Vehicle: ${record.vehicle} | Route: ${record.from} -> ${record.to} | Total: ₹${record.total.toFixed(2)}`;
+    if (!confirm(summaryText)) {
+      showAlert('LR save cancelled.', true);
+      return;
+    }
+
     if (editId) {
       lrList = lrList.map(x => x.id === editId ? record : x);
-      showAlert('LR updated successfully!');
+      showAlert('Confirmed: LR #' + lrNo + ' updated successfully!');
     } else {
       lrList.unshift(record);
-      showAlert('LR saved successfully!');
+      showAlert('Confirmed: LR #' + lrNo + ' saved successfully!');
     }
     localStorage.setItem(LS_LR, JSON.stringify(lrList));
     resetLRForm();
@@ -652,12 +671,19 @@
       addedBy: currentMode === 'owner' ? 'Owner' : 'Employee'
     };
 
+    const vAction = editId ? 'update' : 'save';
+    const vConfirmText = `Confirm ${vAction} Vendor/Party entry?\nParty: ${record.party} | Category: ${record.category} | Type: ${record.type} | Amount: ₹${record.amount.toFixed(2)}`;
+    if (!confirm(vConfirmText)) {
+      showAlert('Vendor entry cancelled.', true);
+      return;
+    }
+
     if (editId) {
       vendorList = vendorList.map(x => x.id === editId ? record : x);
-      showAlert('Vendor entry updated!');
+      showAlert('Confirmed: Vendor entry updated for ' + record.party + '!');
     } else {
       vendorList.unshift(record);
-      showAlert('Vendor entry saved & synced to party account!');
+      showAlert('Confirmed: Vendor entry saved & synced to ' + record.party + ' account!');
     }
     localStorage.setItem(LS_VENDOR, JSON.stringify(vendorList));
     resetVendorForm();

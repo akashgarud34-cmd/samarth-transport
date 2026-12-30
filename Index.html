@@ -415,7 +415,7 @@
         </div>
       </section>
 
-      <!-- Driver Salary & Trip (With Filter, Summary, Deduction Details & Paid Sub-tab) -->
+      <!-- Driver Salary & Trip -->
       <section id="tab-drivers" class="tab-content hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -428,7 +428,6 @@
           </div>
         </div>
 
-        <!-- Pending Driver Salary View -->
         <div id="drvPendingView" class="space-y-5">
           <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-end gap-3">
             <div class="min-w-[220px] flex-1">
@@ -462,7 +461,6 @@
             </div>
           </div>
 
-          <!-- Deduction Details Breakdown -->
           <div id="drvDedDetailsBox" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-2">
             <div class="flex items-center justify-between">
               <h3 class="text-xs font-bold text-rose-900 uppercase">Deduction Details (Kontya LR madhe kiti deduct zale)</h3>
@@ -492,7 +490,6 @@
           </div>
         </div>
 
-        <!-- Paid Driver Salaries View (Separate option INSIDE Driver Salary tab) -->
         <div id="drvPaidView" class="hidden space-y-5">
           <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-end gap-3">
             <div class="min-w-[220px] flex-1">
@@ -567,9 +564,7 @@
           </div>
         </div>
 
-        <!-- Party Master + Transaction Entry -->
         <div class="no-print grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- Add / Manage Party / Vendor -->
           <form id="partyMasterForm" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
             <h3 class="font-bold text-sm text-slate-900 uppercase">+ Add Party / Vendor / Driver / Hire Owner</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -602,7 +597,6 @@
             <button type="submit" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-lg text-xs transition">+ Save Party / Vendor</button>
           </form>
 
-          <!-- Add Party Transaction (Payment / Bill) -->
           <form id="partyTxnForm" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
             <h3 class="font-bold text-sm text-slate-900 uppercase">+ Payment / Bill Entry (Hishob Entry)</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -658,7 +652,6 @@
           </form>
         </div>
 
-        <!-- Filters -->
         <div class="no-print bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
           <div>
             <label class="text-xs font-semibold">Filter by Category</label>
@@ -685,7 +678,6 @@
           </div>
         </div>
 
-        <!-- Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
             <p class="text-xs font-semibold text-slate-500 uppercase">Total Bill / Payable (Dene)</p>
@@ -701,7 +693,6 @@
           </div>
         </div>
 
-        <!-- Party Summary Table -->
         <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <div class="p-3 border-b bg-slate-50 flex items-center justify-between">
             <h3 class="text-xs font-bold text-slate-800 uppercase">Party / Vendor Balance Summary</h3>
@@ -724,7 +715,6 @@
           </table>
         </div>
 
-        <!-- Ledger Transactions Table -->
         <div class="print-area bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <div class="p-3 border-b bg-slate-50 flex items-center justify-between">
             <h3 class="text-xs font-bold text-slate-800 uppercase">Detailed Hishob / Transactions</h3>
@@ -873,7 +863,7 @@
     const firestore = getFirestore(app);
     const docRef = doc(firestore, "samartha_data", "main_db");
 
-    function sanitizeDB(raw) {
+    window.sanitizeDB = function(raw) {
       const d = raw && typeof raw === 'object' ? raw : {};
       const cleanArr = (arr) => Array.isArray(arr) ? arr.map(item => {
         const out = {};
@@ -891,11 +881,11 @@
         paidDriverSalaries: cleanArr(d.paidDriverSalaries),
         parties: cleanArr(d.parties),
         partyTxns: cleanArr(d.partyTxns),
-        updatedAt: d.updatedAt || 0
+        updatedAt: Number(d.updatedAt) || 0
       };
-    }
+    };
 
-    window.db = sanitizeDB(JSON.parse(localStorage.getItem('samartha_db') || '{}'));
+    window.db = window.sanitizeDB(JSON.parse(localStorage.getItem('samartha_db') || '{}'));
     let pendingSave = false;
     let savingNow = false;
 
@@ -920,10 +910,8 @@
 
     onSnapshot(docRef, (snap) => {
       if (!snap.exists()) { setSyncStatus(true, "Ready! Pahili entry save kara."); return; }
-      const remote = sanitizeDB(snap.data());
-      const localTs = Number(window.db.updatedAt) || 0;
-      const remoteTs = Number(remote.updatedAt) || 0;
-      if (pendingSave || savingNow || localTs > remoteTs) return;
+      const remote = window.sanitizeDB(snap.data());
+      if (pendingSave || savingNow) return;
       window.db = remote;
       localStorage.setItem('samartha_db', JSON.stringify(window.db));
       if (window.renderAll) window.renderAll();
@@ -938,7 +926,7 @@
       savingNow = true;
       pendingSave = false;
       try {
-        const clean = sanitizeDB(window.db);
+        const clean = window.sanitizeDB(window.db);
         await setDoc(docRef, clean);
         setSyncStatus(true, "Saved to Cloud at " + new Date().toLocaleTimeString());
       } catch (err) {
@@ -952,7 +940,7 @@
 
     window.saveToCloud = function() {
       window.db.updatedAt = Date.now();
-      window.db = sanitizeDB(window.db);
+      window.db = window.sanitizeDB(window.db);
       localStorage.setItem('samartha_db', JSON.stringify(window.db));
       if (window.renderAll) window.renderAll();
       pendingSave = true;
@@ -1448,7 +1436,7 @@
 
     // ============ DRIVER SALARY & PAID BILLS LOGIC ============
     function getPaidDriverBills() {
-      if (!window.db) window.db = { lrs: [], diesel: [], maint: [], finalizedBills: [], finalizedHireBills: [], paidDriverSalaries: [] };
+      if (!window.db) window.db = { lrs: [], diesel: [], maint: [], finalizedBills: [], finalizedHireBills: [], paidDriverSalaries: [], parties: [], partyTxns: [] };
       if (!Array.isArray(window.db.paidDriverSalaries)) window.db.paidDriverSalaries = [];
       return window.db.paidDriverSalaries;
     }
@@ -1508,7 +1496,6 @@
       document.getElementById('drv-stat-ded').innerText = '₹' + Math.round(totDed).toLocaleString('en-IN');
       document.getElementById('drv-stat-net').innerText = '₹' + Math.round(totNet).toLocaleString('en-IN');
 
-      // Deduction details box (showing exact LR where deduction happened)
       const dedRows = rows.filter(x => (+x.drvDed || 0) > 0);
       const dedBox = document.getElementById('drvDedDetailsBox');
       const dedList = document.getElementById('drvDedDetailsList');
@@ -1856,6 +1843,9 @@
       if (sel) sel.value = name;
       renderPartyLedger();
     }
+    function selectPartyFilterFromEnc(enc) {
+      selectPartyFilter(decodeURIComponent(enc || ''));
+    }
 
     function renderPartyLedger() {
       const sumBody = document.getElementById('partySummaryTable');
@@ -1865,7 +1855,6 @@
       const parties = getPartiesList();
       const txns = getPartyTxns().filter(matchesActiveFY);
 
-      // Build unified party map (saved masters + drivers + hire owners from LRs + partyTxns)
       const map = new Map();
       const touch = (name, type = 'Other Vendor', phone = '', opening = 0) => {
         const clean = String(name || '').trim();
@@ -1881,14 +1870,12 @@
 
       parties.forEach(p => touch(p.name, p.type || 'Other Vendor', p.phone || '', +p.opening || 0));
 
-      // Populate auto-complete datalist
       const pListEl = document.getElementById('partyMasterList');
       if (pListEl) {
         pListEl.innerHTML = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name))
           .map(p => `<option value="${p.name.replace(/"/g, '&quot;')}"></option>`).join('');
       }
 
-      // Accumulate manual party ledger entries
       txns.forEach(t => {
         const p = touch(t.partyName, t.partyType || 'Other Vendor');
         if (!p) return;
@@ -1928,7 +1915,7 @@
 
       sumBody.innerHTML = sumRows.length ? sumRows.map(p => {
         const bal = p.opening + p.credit - p.debit;
-        const safeName = String(p.name || '').replace(/\/g, '\\').replace(/'/g, "\'");
+        const safeName = encodeURIComponent(String(p.name || ''));
         return `<tr>
           <td class="p-3 font-bold">${p.name}</td>
           <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs font-semibold">${p.type}</span></td>
@@ -1937,7 +1924,7 @@
           <td class="p-3 text-right text-rose-600 font-semibold">₹${Math.round(p.credit).toLocaleString('en-IN')}</td>
           <td class="p-3 text-right text-emerald-700 font-semibold">₹${Math.round(p.debit).toLocaleString('en-IN')}</td>
           <td class="p-3 text-right font-bold ${bal > 0 ? 'text-amber-700' : 'text-emerald-700'}">₹${Math.round(bal).toLocaleString('en-IN')}</td>
-          <td class="p-3 no-print"><button type="button" onclick="selectPartyFilter('${safeName}')" class="text-blue-600 text-xs font-bold hover:underline">View Ledger</button></td>
+          <td class="p-3 no-print"><button type="button" onclick="selectPartyFilterFromEnc('${safeName}')" class="text-blue-600 text-xs font-bold hover:underline">View Ledger</button></td>
         </tr>`;
       }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No parties / vendors added yet.</td></tr>';
 
@@ -2013,7 +2000,7 @@
 
     function downloadBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(window.db)], { type: 'application/json' })); a.download = 'Samartha_Transport_Full_Backup.json'; a.click(); }
     function downloadFYBackup() { const fy = getActiveFY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fy, lrs: getFilteredList('lrs'), diesel: getFilteredList('diesel'), maint: getFilteredList('maint'), finalizedBills: window.db.finalizedBills || [], finalizedHireBills: window.db.finalizedHireBills || [], paidDriverSalaries: window.db.paidDriverSalaries || [], parties: window.db.parties || [], partyTxns: (window.db.partyTxns || []).filter(matchesActiveFY) }, null, 2)], { type: 'application/json' })); a.download = `Samartha_Transport_FY_${fy}.json`; a.click(); }
-    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); window.db = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [], paidDriverSalaries: p.paidDriverSalaries || [], parties: p.parties || [], partyTxns: p.partyTxns || [], updatedAt: Date.now() }; saveDB(); }; r.readAsText(f); }
+    function restoreBackup(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const p = JSON.parse(r.result); const raw = { lrs: p.lrs || [], diesel: p.diesel || [], maint: p.maint || [], finalizedBills: p.finalizedBills || [], finalizedHireBills: p.finalizedHireBills || [], paidDriverSalaries: p.paidDriverSalaries || [], parties: p.parties || [], partyTxns: p.partyTxns || [], updatedAt: Date.now() }; window.db = window.sanitizeDB ? window.sanitizeDB(raw) : raw; saveDB(); }; r.readAsText(f); }
     function exportCSV() { let csv = 'FY,Date,LR No,Invoice No,Truck,Party,Route,Weight(MT),Rate,Total,BillNo,Status\n'; getFilteredList('lrs').forEach(x => { csv += `${x.fy||''},${x.date},${x.lrNo||''},${x.invoiceNo||x.no||''},${x.truck},"${(x.party||'').replace(/"/g,'""')}","${(x.route||'').replace(/"/g,'""')}",${x.weight},${x.rate},${x.total},${x.billNo||''},${x.billStatus||'Pending'}\n`; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Samartha_LR_Report.csv'; a.click(); }
 
     // Role Gate
@@ -2047,7 +2034,6 @@
     function toggleBillingRow(id, checked) { if (!billingSelectionTouched) { selectedBillingIds = new Set(getBillingCompanyAndSiteFilteredLRs().map(x => x.id)); billingSelectionTouched = true; } checked ? selectedBillingIds.add(id) : selectedBillingIds.delete(id); renderCompanyBilling(); }
     function toggleAllBillingSelect(checked) { billingSelectionTouched = true; selectedBillingIds = checked ? new Set(getBillingCompanyAndSiteFilteredLRs().map(x => x.id)) : new Set(); renderCompanyBilling(); }
     function updateBillingBillStatus(id, st) { const idx = (window.db.lrs || []).findIndex(x => x.id === id); if (idx !== -1) { window.db.lrs[idx].billStatus = st; saveDB(); } }
-
 
     function computeLrFreightFromWtRate(lr, weightVal, rateVal) {
       const w = Math.max(0, parseFloat(weightVal) || 0);
@@ -2527,7 +2513,7 @@
       const fmt = v => (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const fmtDate = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : (iso || '-'); };
       const toWords = (n, up) => { n = Math.round(Number(n) || 0); if (!n) return up ? 'INR: ZERO ONLY.' : 'INR Zero Only.'; const s = `Rupees ${n.toLocaleString('en-IN')} Only.`; return up ? 'INR: ' + s.toUpperCase() : 'INR ' + s; };
-      const getFB = () => { if (!window.db) window.db = { lrs: [], diesel: [], maint: [], finalizedBills: [] }; if (!Array.isArray(window.db.finalizedBills)) window.db.finalizedBills = []; return window.db.finalizedBills; };
+      const getFB = () => { if (!window.db) window.db = { lrs: [], diesel: [], maint: [], finalizedBills: [], finalizedHireBills: [], paidDriverSalaries: [], parties: [], partyTxns: [] }; if (!Array.isArray(window.db.finalizedBills)) window.db.finalizedBills = []; return window.db.finalizedBills; };
 
       window.openCompanyBillModal = function() {
         const c = billingCompanySelect?.value || 'B G SHIRKE CONSTRUCTION TECHNOLOGY PVT LTD';
@@ -2605,7 +2591,7 @@
       };
 
       window.saveFinalizedBillManual = function() { refreshBillPreview(); if (!finalizeCurrentBillSnapshot()) return alert('Select at least one LR.'); closeCompanyBillModal(); switchTab('finalbills'); };
-      window.printCompanyBillSheet = function() { refreshBillPreview(); finalizeCurrentBillSnapshot(); document.body.classList.add('printing-bill-sheet'); setTimeout(() => { try { window.print(); } finally { setTimeout(() => document.body.classList.remove('printing-bill-sheet'), 600); } }, 120); };
+      window.printCompanyBillSheet = function() { refreshBillPreview(); document.body.classList.add('printing-bill-sheet'); setTimeout(() => { try { window.print(); } finally { setTimeout(() => document.body.classList.remove('printing-bill-sheet'), 600); } }, 120); };
 
       window.renderFinalizedBills = function() {
         const list = getFB(), fy = getActiveFY(), cF = finalBillsCompanyFilter?.value || '__ALL__', sF = finalBillsStatusFilter?.value || '__ALL__', mF = finalBillsModeFilter?.value || '__ALL__';

@@ -1895,7 +1895,7 @@
 
       sumBody.innerHTML = sumRows.length ? sumRows.map(p => {
         const bal = p.opening + p.credit - p.debit;
-        const safeName = p.name.replace(/'/g, "\'");
+        const safeName = p.name.replace(/'/g, "\\'");
         return `<tr>
           <td class="p-3 font-bold">${p.name}</td>
           <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs font-semibold">${p.type}</span></td>
@@ -1936,7 +1936,6 @@
         const cr = t.kind === 'credit' ? (+t.amt || 0) : 0;
         const dr = t.kind !== 'credit' ? (+t.amt || 0) : 0;
         csv += `${t.date || ''},"${(t.partyName || '').replace(/"/g, '""')}","${t.partyType || ''}",${t.truck || ''},${t.mode || ''},"${(t.note || '').replace(/"/g, '""')}",${cr},${dr}\\n`;
-`;
       });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));

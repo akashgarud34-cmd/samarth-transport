@@ -1904,7 +1904,7 @@
           <td class="p-3 text-right text-rose-600 font-semibold">₹${Math.round(p.credit).toLocaleString('en-IN')}</td>
           <td class="p-3 text-right text-emerald-700 font-semibold">₹${Math.round(p.debit).toLocaleString('en-IN')}</td>
           <td class="p-3 text-right font-bold ${bal > 0 ? 'text-amber-700' : 'text-emerald-700'}">₹${Math.round(bal).toLocaleString('en-IN')}</td>
-          <td class="p-3 no-print"><button type="button" onclick="selectPartyFilter('${safeName}')" class="text-blue-600 text-xs font-bold hover:underline">View Ledger</button></td>
+          <td class="p-3 no-print"><button type="button" data-party="${encodeURIComponent(p.name)}" onclick="selectPartyFilter(decodeURIComponent(this.dataset.party))" class="text-blue-600 text-xs font-bold hover:underline">View Ledger</button></td>
         </tr>`;
       }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No parties / vendors added yet.</td></tr>';
 
@@ -1931,12 +1931,11 @@
 
     function exportPartyLedgerCSV() {
       const txns = getPartyTxns().filter(matchesActiveFY);
-      let csv = 'Date,Party/Vendor,Category,Truck,Mode,Note,Bill/Payable (Credit),Paid (Debit)
-';
+      let csv = 'Date,Party/Vendor,Category,Truck,Mode,Note,Bill/Payable (Credit),Paid (Debit)\\n';
       txns.forEach(t => {
         const cr = t.kind === 'credit' ? (+t.amt || 0) : 0;
         const dr = t.kind !== 'credit' ? (+t.amt || 0) : 0;
-        csv += `${t.date || ''},"${(t.partyName || '').replace(/"/g, '""')}","${t.partyType || ''}",${t.truck || ''},${t.mode || ''},"${(t.note || '').replace(/"/g, '""')}",${cr},${dr}
+        csv += `${t.date || ''},"${(t.partyName || '').replace(/"/g, '""')}","${t.partyType || ''}",${t.truck || ''},${t.mode || ''},"${(t.note || '').replace(/"/g, '""')}",${cr},${dr}\\n`;
 `;
       });
       const a = document.createElement('a');
